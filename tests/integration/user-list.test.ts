@@ -243,29 +243,10 @@ describe("成员管理页（tenant-scoped 用户列表，真链路八用例）",
     );
   });
 
-  it("邀请成员：email 前缀用户名的行出现", async () => {
-    await mountPage();
-    await waitRows();
-    const email = `ivy-${Date.now()}@acme.io`;
-    clickButton("邀请成员");
-    await vi.waitFor(
-      () => {
-        expect(document.getElementById("crud-field-email")).toBeTruthy();
-      },
-      { timeout: 20_000, interval: 250 },
-    );
-    setInput("crud-field-email", email);
-    clickButton("发送邀请");
-    // 后端语义：username=email 前缀、无邀请链接展示面。徽标不在此断言：
-    // nextjs invite 实建 tenant_member.status=active（Task 1 已裁），断言核心=行出现。
-    await vi.waitFor(
-      () => {
-        const row = rowByText(email.split("@")[0]!);
-        expect(row.textContent).toContain(email);
-      },
-      { timeout: 20_000, interval: 250 },
-    );
-  });
+  // 退役注记：「邀请成员：email 前缀用户名的行出现」用例随 nextjs 邀请链退役
+  // 同批退役（2026-11-04 人裁；红证据=邀请无行出现「ivy-…」user-row，2026-12-03
+  // gate L4 实录）。替代路径=创建成员弹窗（既有用例覆盖）；shared tsp invitations
+  // op 退役挂账另批。
 
   it("编辑成员：可改邮箱与手机号，弹窗无状态字段", async () => {
     await mountPage();

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-// M01.F01 — tenant-scoped 成员管理（列表 / 创建 / 邀请 / 详情 / 编辑 / 启停 / 角色 / 删除）
+// M01.F01 — tenant-scoped 成员管理（列表 / 创建 / 详情 / 编辑 / 启停 / 角色 / 删除）
 // 走 tenantMembersListTenantUsers / createTenantUser / updateTenantUser /
-// getTenantUser / inviteTenantUser / changeTenantUserStatus / deleteTenantUser /
+// getTenantUser / changeTenantUserStatus / deleteTenantUser /
 // assignTenantMemberRoles（orval 1:1 端点，类型只用生成物）
 // @entry M00.F02.I01 — 成员列表（本页表格，tenantMembersListTenantUsers，支持分页与状态过滤）
 // @entry M00.F02.I02 — 创建成员（「创建成员」弹窗，createTenantUser + 二步 assignRoles）
 // @entry M00.F02.I03 — 成员详情（行内「详情」弹层，tenantMembersGetTenantUser）
 // @entry M00.F02.I04 — 编辑成员（email/mobile 全字段，updateTenantUser）
-// @entry M00.F02.I06 — 邀请成员（「邀请成员」弹窗，tenantMembersInviteTenantUser）
 // @entry M00.F02.I08 — 独立启停（行内「停用/启用」+ ConfirmDialog，changeTenantUserStatus）
+// 退役注记：M00.F02.I06 邀请成员 UI 已随 nextjs 邀请链退役同批回放（2026-11-04 人裁；
+// shared tsp invitations op 退役挂账另批走人批正门 ADR-0029）——本页摘除邀请按钮/
+// 弹窗/mutation；树行 I06 归 shared SSOT 不动，trace 缺引用落软告警（nextjs 先例）。
 
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
@@ -27,7 +29,6 @@ import {
   useTenantMembersCreateTenantUser,
   useTenantMembersDeleteTenantUser,
   useTenantMembersGetTenantUser,
-  useTenantMembersInviteTenantUser,
   useTenantMembersListTenantUsers,
   useTenantMembersUpdateTenantUser,
 } from "../api/endpoints/tenant-members/tenant-members";
@@ -110,13 +111,6 @@ const EDIT_FIELDS: FieldDef[] = [
   { name: "mobile", label: "手机号", placeholder: "13800000000" },
 ];
 
-// 邀请（I06）：契约 tenantMembersInviteTenantUser {email?, mobile?}——后端语义=
-// 新建 status=invited 的 sys_user、username 取邮箱前缀，响应无邀请链接展示面。
-const INVITE_FIELDS: FieldDef[] = [
-  { name: "email", label: "邮箱", required: true, placeholder: "ivy@acme.io" },
-  { name: "mobile", label: "手机号", placeholder: "13800000000" },
-];
-
 const route = useRoute();
 const tenantStore = useTenantStore();
 const tenantId = computed(() => String(route.params.tenantId ?? ""));
@@ -140,7 +134,6 @@ const listParams = computed(() => ({
 const usersQ = useTenantMembersListTenantUsers(tenantId, listParams);
 const rolesQ = useTenantRolesListSysRoles(tenantId);
 const createMut = useTenantMembersCreateTenantUser();
-const inviteMut = useTenantMembersInviteTenantUser();
 const updateMut = useTenantMembersUpdateTenantUser();
 // 状态走专用端点（TenantMembersChangeTenantUserStatusBody.status = TenantMemberStatus）
 const statusMut = useTenantMembersChangeTenantUserStatus();
@@ -154,7 +147,6 @@ const total = computed(() => usersQ.data.value?.data?.total ?? 0);
 const roles = computed(() => rolesQ.data.value?.data?.items ?? []);
 
 const createOpen = ref(false);
-const inviteOpen = ref(false);
 const editTarget = ref<MemberUserRow | null>(null);
 const deleteTarget = ref<MemberUserRow | null>(null);
 const roleTarget = ref<MemberUserRow | null>(null);
@@ -206,23 +198,6 @@ async function onCreate(values: Record<string, unknown>) {
     toast.success("用户已创建");
   } catch (err) {
     toast.error(`创建失败：${toApiError(err).message}`);
-  }
-}
-
-async function onInvite(values: Record<string, unknown>) {
-  try {
-    await inviteMut.mutateAsync({
-      tenantId: tenantId.value,
-      data: {
-        email: (values.email as string) || undefined,
-        mobile: (values.mobile as string) || undefined,
-      },
-    });
-    inviteOpen.value = false;
-    usersQ.refetch();
-    toast.success("邀请已发送");
-  } catch (err) {
-    toast.error(`邀请失败：${toApiError(err).message}`);
   }
 }
 
@@ -297,9 +272,6 @@ async function confirmStatus() {
     <PageHeader title="用户管理" :description="`${tenantLabel} 的所有用户`">
       <template #actions>
         <div class="flex items-center gap-2">
-          <Button variant="outline" data-fn="M00.F02.I06" @click="inviteOpen = true">
-            邀请成员
-          </Button>
           <Button data-fn="M01.F04.I03" @click="createOpen = true">创建成员</Button>
         </div>
       </template>
@@ -451,17 +423,6 @@ async function confirmStatus() {
         </div>
       </template>
     </CrudDialog>
-
-    <CrudDialog
-      :open="inviteOpen"
-      @update:open="(v) => (inviteOpen = v)"
-      title="邀请成员"
-      description="发送邀请（后端语义：新建 status=invited 的成员，username 取邮箱前缀；无邀请链接展示面）。"
-      :fields="INVITE_FIELDS"
-      submit-text="发送邀请"
-      :loading="inviteMut.isPending.value"
-      @submit="onInvite"
-    />
 
     <CrudDialog
       :open="editTarget !== null"

@@ -68,7 +68,7 @@ describe("token persistence edge cases", () => {
     expect(parsed.accessToken).toBe("a");
   });
 
-  it("clearTokens removes only token fields M04.F03.I03", () => {
+  it("clearTokens removes only token fields M04.F03.I02", () => {
     window.localStorage.setItem(
       SESSION_KEY,
       JSON.stringify({ userId: "u", accessToken: "a", refreshToken: "r" }),
@@ -94,7 +94,7 @@ describe("token persistence edge cases", () => {
     expect(parsed.userId).toBe("new-u");
   });
 
-  it("clearTokens on empty session is a no-op M04.F03.I03", () => {
+  it("clearTokens on empty session is a no-op M04.F03.I02", () => {
     expect(() => clearTokens()).not.toThrow();
   });
 });
@@ -172,11 +172,11 @@ describe.skipIf(!LIVE)(
 );
 
 describe.skipIf(!LIVE)(
-  "M04.F03.I03 oauthRefresh — POST /api/v1/oauth/token (refresh_token grant, live msw)",
+  "M04.F03.I02 oauthRefresh — POST /api/v1/oauth/token (refresh_token grant, live msw)",
   () => {
     beforeEach(() => window.localStorage.clear());
 
-    it("rotates refresh_token M04.F03.I03", async () => {
+    it("rotates refresh_token M04.F03.I02", async () => {
       const state = generateState();
       const { code } = await oauthAuthorize({
         clientId: "test-client",
@@ -196,7 +196,7 @@ describe.skipIf(!LIVE)(
       expect(rotated.refreshToken).not.toBe(initial.refreshToken);
     });
 
-    it("rejects unknown refresh_token with 400 INVALID_GRANT M04.F03.I03", async () => {
+    it("rejects unknown refresh_token with 400 INVALID_GRANT M04.F03.I02", async () => {
       await expect(
         oauthRefresh({
           refreshToken: "bogus-not-in-store",
