@@ -1,5 +1,6 @@
-// 成员管理页真链路测试（tenant-scoped 用户列表七项收口，与 saas-react
-// tests/integration/user-list.test.tsx 八用例语义对称）。
+// 成员管理页真链路测试（tenant-scoped 用户列表；REQ-2026-038 镜像批——
+// 添加成员改搜索选人直建，与 saas-react tests/integration/user-list.test.tsx
+// 语义对称，断言形状照 react 版逐条适配 vue-stack dom 面）。
 //
 // 基建：setup.ts 对 endpoints 的 hook mock 是全局的，真链路用例在本文件用
 // vi.mock(importOriginal) 恢复真实生成 hook（注册晚于 setup，本文件内覆盖）；
@@ -34,7 +35,7 @@ installHttpClient(() => testToken());
 
 enableAutoUnmount(afterEach);
 
-// reka 弹层（CrudDialog/ConfirmDialog/详情 Dialog）走 DialogPortal → document.body；
+// reka 弹层（添加成员 Dialog/ConfirmDialog/详情 Dialog）走 DialogPortal → document.body；
 // teleport: false = 关 stub 渲染真 teleport（仓内既有配方），断言/交互全走 document.body。
 async function mountPage() {
   installRealChain();
@@ -106,6 +107,13 @@ function setInput(id: string, value: string): void {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function setTestidInput(testid: string, value: string): void {
+  const el = document.querySelector(`[data-testid="${testid}"]`) as HTMLInputElement | null;
+  if (!el) throw new Error(`document.body 里找不到 [data-testid="${testid}"]`);
+  el.value = value;
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 function selectByAriaLabel(label: string, value: string): void {
   const el = document.querySelector(`select[aria-label="${label}"]`) as HTMLSelectElement | null;
   if (!el) throw new Error(`document.body 里找不到 select[aria-label="${label}"]`);
@@ -122,15 +130,21 @@ async function waitRows(min = 1): Promise<void> {
   );
 }
 
+function seedUserId(username: string): string {
+  const hit = SEED.users.find((u) => u.username === username);
+  if (!hit) throw new Error(`种子 sys_user 里找不到 ${username}`);
+  return hit.id;
+}
+
 describe("M01.F01 用户管理（tenant-scoped，真链路）", () => {
-  it("渲染用户列表，创建成员按钮挂创建锚", async () => {
+  it("渲染用户列表，添加成员按钮挂创建锚", async () => {
     await mountPage();
     await waitRows();
     expect(document.body.querySelector('button[data-fn="M01.F04.I03"]')).toBeTruthy();
   });
 });
 
-describe("成员管理页（tenant-scoped 用户列表，真链路八用例）", () => {
+describe("成员管理页（tenant-scoped 用户列表，真链路）", () => {
   it("渲染种子成员行：alice / bob 在列", async () => {
     await mountPage();
     await waitRows();
@@ -204,49 +218,165 @@ describe("成员管理页（tenant-scoped 用户列表，真链路八用例）",
     expect(dlg.textContent).toContain("alice@acme.io");
   });
 
-  it("创建成员并勾选 admin 角色：行内角色计数为 1 项", async () => {
+  // 批 18（2026-11-05 人裁，REQ-2026-038 镜像 nextjs）：添加成员改搜索选人（不创建
+  // 用户）——替代原「创建成员并勾选 admin 角色」用例（创建表单随本批退役）。
+  // 弹窗无表单字段、搜索框 placeholder、无 password/username 输入面。
+  it("添加成员弹窗为搜索选人：有搜索框，无密码/用户名表单字段", async () => {
     await mountPage();
     await waitRows();
-    clickButton("创建成员");
-    // 必填字段的 label 带星号（Field 组件同元素渲染），控件按 id 定位（crud-field-*）
+    clickButton("添加成员");
     await vi.waitFor(
       () => {
-        expect(document.getElementById("crud-field-username")).toBeTruthy();
+        expect(document.querySelector('[data-testid="member-search-input"]')).toBeTruthy();
       },
       { timeout: 20_000, interval: 250 },
     );
-    // 种子里已有 dave（sys_user 全局唯一约束），换种子外的 dora
-    setInput("crud-field-username", "dora");
-    setInput("crud-field-password", "dora-pass-123");
-    setInput("crud-field-email", "dora@acme.io");
-    // label 双 span（roleCode + roleName），admin 复选框经 label 文本定位
-    const adminLabel = await vi.waitFor(
+    expect(
+      [...document.body.querySelectorAll("label")].some((l) => l.textContent?.includes("初始密码")),
+    ).toBe(false);
+    expect(
+      [...document.body.querySelectorAll("label")].some((l) => l.textContent?.includes("用户名")),
+    ).toBe(false);
+    const input = document.querySelector('[data-testid="member-search-input"]') as HTMLInputElement;
+    expect(input.getAttribute("placeholder")).toBe("输入用户名或邮箱搜索");
+  });
+
+  // 批 18 人裁语义（Review Focus 红线）：候选搜索空态文案——本页只添加已有用户，
+  // 不创建新用户；文案改了语义就改了。
+  it("候选搜索空态文案：未找到匹配用户（本页面只添加已有用户，不创建新用户）", async () => {
+    await mountPage();
+    await waitRows();
+    clickButton("添加成员");
+    await vi.waitFor(
       () => {
-        const hit = [...document.body.querySelectorAll("label")].find((l) =>
-          l.textContent?.includes("admin"),
+        expect(document.querySelector('[data-testid="member-search-input"]')).toBeTruthy();
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    setTestidInput("member-search-input", "no-such-user-zzz");
+    await vi.waitFor(
+      () => {
+        expect(document.body.textContent).toContain(
+          "未找到匹配用户（本页面只添加已有用户，不创建新用户）",
         );
-        expect(hit).toBeTruthy();
-        return hit as HTMLLabelElement;
-      },
-      { timeout: 20_000, interval: 250 },
-    );
-    (adminLabel.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
-    clickButton("创建");
-    // 创建成功后自动 assignRoles → 行渲染且角色计数为 1 项
-    //（waitFor 兜住「先出现 0 项、assignRoles 刷新后 1 项」的中间态）
-    await vi.waitFor(
-      () => {
-        const row = rowByText("dora");
-        expect(row.textContent).toContain("1 项");
       },
       { timeout: 20_000, interval: 250 },
     );
   });
 
-  // 退役注记：「邀请成员：email 前缀用户名的行出现」用例随 nextjs 邀请链退役
-  // 同批退役（2026-11-04 人裁；红证据=邀请无行出现「ivy-…」user-row，2026-12-03
-  // gate L4 实录）。替代路径=创建成员弹窗（既有用例覆盖）；shared tsp invitations
-  // op 退役挂账另批。
+  // 种子锚：dave 是平台 sys_user（seeds/sys_user.json）但不在 tenant1 成员列表
+  // ——搜索命中且可选；确认后真 POST /members（批 16 重建即复用语义）→ 行出现。
+  it("搜索选人直建：搜索 dave 选中确认后新行出现", async () => {
+    await mountPage();
+    await waitRows();
+    clickButton("添加成员");
+    await vi.waitFor(
+      () => {
+        expect(document.querySelector('[data-testid="member-search-input"]')).toBeTruthy();
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    setTestidInput("member-search-input", "dave");
+    const opt = await vi.waitFor(
+      () => {
+        const el = document.querySelector(
+          `[data-testid="member-search-option[${seedUserId("dave")}]"]`,
+        ) as HTMLButtonElement | null;
+        expect(el).toBeTruthy();
+        return el!;
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    expect(opt.disabled).toBe(false);
+    opt.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await clickButtonWhen("添加");
+    // 确认 → 真 POST /members（批 16 重建即复用）→ refetch 异步出新行
+    await vi.waitFor(
+      () => {
+        expect(rowByText("dave")).toBeTruthy();
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+  });
+
+  // 已在租户判定：alice 在 tenant1 成员列表 → 候选置灰 + 「已在租户中」标注
+  it("候选已在租户的置灰标「已在租户中」", async () => {
+    await mountPage();
+    await waitRows();
+    clickButton("添加成员");
+    const opt = await vi.waitFor(
+      () => {
+        const el = document.querySelector(
+          `[data-testid="member-search-option[${seedUserId("alice")}]"]`,
+        ) as HTMLButtonElement | null;
+        expect(el).toBeTruthy();
+        return el!;
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    expect(opt.disabled).toBe(true);
+    expect(opt.textContent).toContain("已在租户中");
+  });
+
+  // 2026-11-04 人工测试反馈：页面文案统一租户成员域——页头/卡片标题/行删除按钮
+  it("页头为租户成员、卡片标题为租户成员列表、行按钮为移除成员", async () => {
+    await mountPage();
+    await waitRows();
+    expect(document.body.textContent).not.toContain("用户管理");
+    expect(document.querySelector('[data-testid="user-total"]')?.textContent).toContain(
+      "租户成员列表",
+    );
+    const removeBtns = [...document.body.querySelectorAll("button")].filter(
+      (b) => b.textContent?.trim() === "移除成员",
+    );
+    expect(removeBtns.length).toBeGreaterThanOrEqual(1);
+  });
+
+  // 2026-11-04 人工测试反馈（批 11）：分配角色弹窗选项只显示角色名称，不含 roleCode
+  it("分配角色弹窗选项只显示角色名称，不含 roleCode", async () => {
+    await mountPage();
+    await waitRows();
+    const aliceRow = rowByText("alice");
+    const grantBtn = [...aliceRow.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "分配角色",
+    );
+    expect(grantBtn).toBeTruthy();
+    grantBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const dlg = await vi.waitFor(
+      () => {
+        const el = document.body.querySelector('[role="dialog"]');
+        expect(el).toBeTruthy();
+        return el as HTMLElement;
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    // 种子角色名全量出现；roleCode 字面不再出现在选项里（roleCode span 已拆）
+    for (const r of SEED.roles) {
+      expect(dlg.textContent).toContain(r.roleName);
+      expect(dlg.textContent).not.toContain(r.roleCode);
+    }
+  });
+
+  // 2026-11-04 人工测试反馈（批 13）：成员状态只呈现 启用/停用——
+  // 存量 invited（carol）徽章也只显示 停用，不再出现「已邀请」「暂停」字样
+  it("成员状态只有 启用/停用：invited 存量显示 停用", async () => {
+    await mountPage();
+    const currentRows = await vi.waitFor(
+      () => {
+        expect(rows().length).toBeGreaterThanOrEqual(3);
+        return rows();
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    // 断言收进行内：状态过滤下拉保留四态 option 不在断言面
+    for (const r of currentRows) {
+      expect(r.textContent).not.toContain("已邀请");
+      expect(r.textContent).not.toContain("暂停");
+    }
+    // carol(invited) 徽章两态折叠显示 停用；alice 行徽章显示 启用
+    expect(rowByText("carol").textContent).toContain("停用");
+    expect(rowByText("alice").textContent).toContain("启用");
+  });
 
   it("编辑成员：可改邮箱与手机号，弹窗无状态字段", async () => {
     await mountPage();
@@ -283,7 +413,8 @@ describe("成员管理页（tenant-scoped 用户列表，真链路八用例）",
     );
   });
 
-  it("行内停用经确认后：状态徽标翻转为暂停", async () => {
+  // 批 13 两态收敛：行内停用落 disabled（不再落 suspended=暂停），徽章显示 停用
+  it("行内停用经确认后：状态徽标翻转为停用", async () => {
     await mountPage();
     await waitRows();
     const bobRow = rowByText("bob");
@@ -295,7 +426,8 @@ describe("成员管理页（tenant-scoped 用户列表，真链路八用例）",
     await clickButtonWhen("确认");
     await vi.waitFor(
       () => {
-        expect(rowByText("bob").textContent).toMatch(/暂停/);
+        expect(rowByText("bob").textContent).toContain("停用");
+        expect(rowByText("bob").textContent).not.toContain("暂停");
       },
       { timeout: 20_000, interval: 250 },
     );

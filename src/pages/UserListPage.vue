@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// M01.F01 — tenant-scoped 成员管理（列表 / 创建 / 详情 / 编辑 / 启停 / 角色 / 删除）
+// M01.F01 — tenant-scoped 成员管理（列表 / 搜索选人直建 / 详情 / 编辑 / 启停 / 角色 / 移除）
 // 走 tenantMembersListTenantUsers / createTenantUser / updateTenantUser /
 // getTenantUser / changeTenantUserStatus / deleteTenantUser /
 // assignTenantMemberRoles（orval 1:1 端点，类型只用生成物）
 // @entry M00.F02.I01 — 成员列表（本页表格，tenantMembersListTenantUsers，支持分页与状态过滤）
-// @entry M00.F02.I02 — 创建成员（「创建成员」弹窗，createTenantUser + 二步 assignRoles）
+// @entry M00.F02.I02 — 添加成员（「添加成员」搜索选人弹窗，createTenantUser；
+//   批 18（2026-11-05 人裁，REQ-2026-038）镜像 nextjs：添加成员 = 搜索选人不建用户
+//   ——原创建表单（用户名+初始密码+邮箱+角色二步绑定）退役，本页不再创建 sys_user）
 // @entry M00.F02.I03 — 成员详情（行内「详情」弹层，tenantMembersGetTenantUser）
 // @entry M00.F02.I04 — 编辑成员（email/mobile 全字段，updateTenantUser）
 // @entry M00.F02.I08 — 独立启停（行内「停用/启用」+ ConfirmDialog，changeTenantUserStatus）
@@ -12,7 +14,7 @@
 // shared tsp invitations op 退役挂账另批走人批正门 ADR-0029）——本页摘除邀请按钮/
 // 弹窗/mutation；树行 I06 归 shared SSOT 不动，trace 缺引用落软告警（nextjs 先例）。
 
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import {
   DialogRoot,
@@ -22,6 +24,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "reka-ui";
+import { useAdminUsersListSysUsers } from "../api/endpoints/admin-users/admin-users";
 import { useTenantRolesListSysRoles } from "../api/endpoints/tenant-roles/tenant-roles";
 import {
   useTenantMembersAssignTenantMemberRoles,
@@ -94,22 +97,22 @@ function normalizeMemberRow(raw: unknown): MemberUserRow {
   return r as unknown as MemberUserRow;
 }
 
-// 创建走契约 CreateSysUserRequest {username, password, email?, mobile?}——status
-// 不在 create body（成员初始态由后端定），状态变更走 changeTenantUserStatus。
-// 角色不在 create body（契约无 roleIds）——勾选项在创建成功后二步走 assignRoles。
-const CREATE_FIELDS: FieldDef[] = [
-  { name: "username", label: "用户名", required: true, placeholder: "alice" },
-  { name: "password", label: "初始密码", required: true, placeholder: "至少 8 位" },
-  { name: "email", label: "邮箱", required: true, placeholder: "alice@acme.io" },
-];
-const CREATE_ROLE_FIELD: FieldDef = { name: "roleIds", label: "角色（多选）" };
-
-// 编辑只走契约 UpdateSysUserRequest {email?, mobile?}——status 已移出编辑弹窗，
-// 独立启停走行内按钮 + changeTenantUserStatus（I08）。
+// 批 18（2026-11-05 人裁，REQ-2026-038 镜像 nextjs）：添加成员 = 搜索选人不建用户
+// ——原 CREATE_FIELDS 表单（用户名/初始密码/邮箱 + 角色二步绑定）退役，本页不再
+// 创建 sys_user。编辑态表单保留 vue 独有 mobile 字段（nextjs 编辑仅 email；
+// nextjs 的 status 字段本仓不镜像——独立启停走行内按钮 I08）。
 const EDIT_FIELDS: FieldDef[] = [
   { name: "email", label: "邮箱", required: true, placeholder: "alice@acme.io" },
   { name: "mobile", label: "手机号", placeholder: "13800000000" },
 ];
+
+// listSysUsers 候选行（契约 SysUser 无 password 字段）
+interface CandidateUser {
+  id: string;
+  username: string;
+  email?: string | null;
+  status: string;
+}
 
 const route = useRoute();
 const tenantStore = useTenantStore();
@@ -133,12 +136,6 @@ const listParams = computed(() => ({
 
 const usersQ = useTenantMembersListTenantUsers(tenantId, listParams);
 const rolesQ = useTenantRolesListSysRoles(tenantId);
-const createMut = useTenantMembersCreateTenantUser();
-const updateMut = useTenantMembersUpdateTenantUser();
-// 状态走专用端点（TenantMembersChangeTenantUserStatusBody.status = TenantMemberStatus）
-const statusMut = useTenantMembersChangeTenantUserStatus();
-const deleteMut = useTenantMembersDeleteTenantUser();
-const roleAssignMut = useTenantMembersAssignTenantMemberRoles();
 
 const users = computed<MemberUserRow[]>(() =>
   ((usersQ.data.value?.data?.items ?? []) as unknown as MemberUserRow[]).map(normalizeMemberRow),
@@ -147,11 +144,83 @@ const total = computed(() => usersQ.data.value?.data?.total ?? 0);
 const roles = computed(() => rolesQ.data.value?.data?.items ?? []);
 
 const createOpen = ref(false);
+const searchQuery = ref("");
+const picked = ref<CandidateUser | null>(null);
 const editTarget = ref<MemberUserRow | null>(null);
 const deleteTarget = ref<MemberUserRow | null>(null);
 const roleTarget = ref<MemberUserRow | null>(null);
 const detailTarget = ref<MemberUserRow | null>(null);
 const statusTarget = ref<MemberUserRow | null>(null);
+
+// 批 18：候选 = 平台级用户模糊搜索（listSysUsers，username/email contains 大小写不敏感）。
+// 防抖镜像 react useDeferredValue：逐键 queryKey 变更=每键一请求，会打爆
+// listSysUsers——输入停 200ms 才放行 query。
+const deferredSearchQuery = ref("");
+let searchDebounce: ReturnType<typeof setTimeout> | undefined;
+watch(searchQuery, (v) => {
+  picked.value = null;
+  if (searchDebounce) clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => {
+    deferredSearchQuery.value = v;
+  }, 200);
+});
+
+// 弹窗开着才发候选 query（enabled 关闸）
+const candidatesQ = useAdminUsersListSysUsers(
+  computed(() => ({
+    query: deferredSearchQuery.value || undefined,
+    page: 0,
+    pageSize: 20,
+  })),
+  { query: { enabled: createOpen } },
+);
+const candidates = computed(
+  () => (candidatesQ.data.value?.data?.items ?? []) as unknown as CandidateUser[],
+);
+// 已在租户判定（username/email 任一命中，大小写不敏感）——列表页 ≤20 行直接重算
+const memberKeys = computed(
+  () => new Set(users.value.flatMap((u) => [u.username.toLowerCase(), u.email?.toLowerCase()])),
+);
+function isMember(c: CandidateUser): boolean {
+  return (
+    memberKeys.value.has(c.username.toLowerCase()) ||
+    (!!c.email && memberKeys.value.has(c.email.toLowerCase()))
+  );
+}
+
+// 批 18：添加成员 = 搜索选人直建——只传 {username, email}（重建即复用语义，
+// 镜像 nextjs 批 16：POST members 命中既有 sys_user 复用同 id，重复在册 409）。
+// 409 经 toApiError 兜可读 toast（竞态防线：搜索到确认之间他人加入）。
+const createMut = useTenantMembersCreateTenantUser();
+async function onPickConfirm() {
+  if (!picked.value) return;
+  try {
+    await createMut.mutateAsync({
+      tenantId: tenantId.value,
+      data: {
+        username: picked.value.username,
+        email: picked.value.email ?? undefined,
+      } as CreateSysUserRequest,
+    });
+    closeCreateDialog();
+    usersQ.refetch();
+    toast.success("成员已添加");
+  } catch (err) {
+    toast.error(`添加失败：${toApiError(err).message}`);
+  }
+}
+
+function closeCreateDialog() {
+  createOpen.value = false;
+  searchQuery.value = "";
+  deferredSearchQuery.value = "";
+  picked.value = null;
+}
+
+const updateMut = useTenantMembersUpdateTenantUser();
+const statusMut = useTenantMembersChangeTenantUserStatus();
+const deleteMut = useTenantMembersDeleteTenantUser();
+const roleAssignMut = useTenantMembersAssignTenantMemberRoles();
 
 // I03 详情：GetTenantUser 完整信息（TenantMemberUserView），只读展示。
 // userId 空串时生成 hook 的 enabled（!!tenantId && !!userId）自动关闸。
@@ -173,32 +242,6 @@ const detailRoleText = computed(() => {
 
 function onFilterChange() {
   page.value = 0;
-}
-
-async function onCreate(values: Record<string, unknown>) {
-  const roleIds = Array.isArray(values.roleIds) ? (values.roleIds as string[]) : [];
-  try {
-    const res = await createMut.mutateAsync({
-      tenantId: tenantId.value,
-      data: {
-        username: String(values.username ?? "").trim(),
-        password: String(values.password ?? ""),
-        email: (values.email as string) || undefined,
-      } as CreateSysUserRequest,
-    });
-    if (roleIds.length > 0) {
-      await roleAssignMut.mutateAsync({
-        tenantId: tenantId.value,
-        userId: res.data.id,
-        data: { roleIds },
-      });
-    }
-    createOpen.value = false;
-    usersQ.refetch();
-    toast.success("用户已创建");
-  } catch (err) {
-    toast.error(`创建失败：${toApiError(err).message}`);
-  }
 }
 
 async function onUpdate(values: Record<string, unknown>) {
@@ -245,19 +288,20 @@ async function confirmDelete() {
     await deleteMut.mutateAsync({ tenantId: tenantId.value, userId: deleteTarget.value.id });
     deleteTarget.value = null;
     usersQ.refetch();
-    toast.success("用户已删除");
+    toast.success("成员已移除");
   } catch (err) {
-    toast.error(`删除失败：${toApiError(err).message}`);
+    toast.error(`移除失败：${toApiError(err).message}`);
   }
 }
 
 async function confirmStatus() {
   if (!statusTarget.value) return;
   try {
+    // 批 13 两态收敛（镜像 nextjs）：停用落 disabled，不再落 suspended
     await statusMut.mutateAsync({
       tenantId: tenantId.value,
       userId: statusTarget.value.id,
-      data: { status: statusTarget.value.status === "active" ? "suspended" : "active" },
+      data: { status: statusTarget.value.status === "active" ? "disabled" : "active" },
     });
     statusTarget.value = null;
     usersQ.refetch();
@@ -269,16 +313,16 @@ async function confirmStatus() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader title="用户管理" :description="`${tenantLabel} 的所有用户`">
+    <PageHeader title="租户成员" :description="`${tenantLabel} 的所有成员`">
       <template #actions>
         <div class="flex items-center gap-2">
-          <Button data-fn="M01.F04.I03" @click="createOpen = true">创建成员</Button>
+          <Button data-fn="M01.F04.I03" @click="createOpen = true">添加成员</Button>
         </div>
       </template>
     </PageHeader>
     <Card>
       <CardHeader>
-        <CardTitle data-testid="user-total">用户列表 (共 {{ total }} 人)</CardTitle>
+        <CardTitle data-testid="user-total">租户成员列表 (共 {{ total }} 人)</CardTitle>
         <div class="flex items-center gap-2">
           <select
             v-model="statusFilter"
@@ -318,7 +362,11 @@ async function confirmStatus() {
               <TableCell class="font-medium">{{ u.username }}</TableCell>
               <TableCell class="text-slate-500">{{ u.email }}</TableCell>
               <TableCell>
-                <StatusBadge :status="u.status" />
+                <!-- 批 13 两态收敛（镜像 nextjs）：只收敛徽章显示，契约枚举不动 -->
+                <StatusBadge
+                  :status="u.status === 'active' ? 'active' : 'disabled'"
+                  :labels="{ active: '启用', disabled: '停用' }"
+                />
               </TableCell>
               <TableCell>
                 <span class="text-xs text-slate-500">{{ (u.roleIds ?? []).length }} 项</span>
@@ -363,7 +411,7 @@ async function confirmStatus() {
                   class="text-red-600 hover:text-red-700"
                   @click="() => (deleteTarget = u)"
                 >
-                  删除
+                  移除成员
                 </Button>
               </TableCell>
             </TableRow>
@@ -388,41 +436,73 @@ async function confirmStatus() {
       </div>
     </Card>
 
-    <CrudDialog
+    <!-- 批 18（2026-11-05 人裁，REQ-2026-038 镜像 nextjs）：添加成员 = 搜索选人，
+         不创建用户——搜索框（username/email contains）+ 候选列表（已在租户置灰）+ 确认挂关系 -->
+    <DialogRoot
       :open="createOpen"
-      @update:open="(v) => (createOpen = v)"
-      title="创建成员"
-      description="向租户添加一个新用户（契约 CreateSysUserRequest：用户名 + 初始密码 + 邮箱；角色创建后二步绑定）。"
-      :fields="[...CREATE_FIELDS, CREATE_ROLE_FIELD]"
-      :initial-values="{ roleIds: [] }"
-      :render-field-names="['roleIds']"
-      submit-text="创建"
-      :loading="createMut.isPending.value || roleAssignMut.isPending.value"
-      @submit="onCreate"
+      @update:open="(o) => (o ? (createOpen = true) : closeCreateDialog())"
     >
-      <template #field.roleIds="{ value, onChange }">
-        <div class="space-y-1 max-h-48 overflow-y-auto border rounded p-2">
-          <div v-if="roles.length === 0" class="text-xs text-slate-400">暂无角色</div>
-          <label v-for="r in roles" :key="r.id" class="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              :checked="Array.isArray(value) && value.includes(r.id)"
-              class="h-4 w-4"
-              @change="
-                (e) => {
-                  const next = new Set(Array.isArray(value) ? value : []);
-                  if ((e.target as HTMLInputElement).checked) next.add(r.id);
-                  else next.delete(r.id);
-                  onChange(Array.from(next));
-                }
-              "
-            />
-            <span class="font-mono text-xs">{{ r.roleCode }}</span>
-            <span>{{ r.roleName }}</span>
-          </label>
-        </div>
-      </template>
-    </CrudDialog>
+      <DialogPortal>
+        <DialogOverlay class="fixed inset-0 z-50 bg-black/80" />
+        <DialogContent
+          class="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 sm:rounded-lg"
+        >
+          <div class="flex flex-col space-y-1.5">
+            <DialogTitle class="text-lg font-semibold leading-none tracking-tight">
+              添加成员
+            </DialogTitle>
+            <DialogDescription class="text-sm text-muted-foreground">
+              从平台已有用户中选择（不创建新用户）。
+            </DialogDescription>
+          </div>
+          <input
+            data-testid="member-search-input"
+            placeholder="输入用户名或邮箱搜索"
+            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            :value="searchQuery"
+            @input="(e) => (searchQuery = (e.target as HTMLInputElement).value)"
+          />
+          <div class="max-h-64 overflow-y-auto rounded border" data-testid="member-search-list">
+            <p v-if="candidatesQ.isLoading.value" class="p-3 text-sm text-slate-500">搜索中…</p>
+            <p v-else-if="candidates.length === 0" class="p-3 text-sm text-slate-500">
+              未找到匹配用户（本页面只添加已有用户，不创建新用户）
+            </p>
+            <template v-else>
+              <button
+                v-for="c in candidates"
+                :key="c.id"
+                type="button"
+                :data-testid="`member-search-option[${c.id}]`"
+                :disabled="isMember(c)"
+                class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted"
+                :class="[
+                  picked?.id === c.id ? 'bg-primary/10' : '',
+                  isMember(c) ? 'cursor-not-allowed opacity-50' : '',
+                ]"
+                @click="() => (picked = c)"
+              >
+                <span>
+                  <span class="font-medium">{{ c.username }}</span>
+                  <span class="ml-2 text-xs text-slate-500">{{ c.email }}</span>
+                </span>
+                <span v-if="isMember(c)" class="text-xs text-amber-600">已在租户中</span>
+              </button>
+            </template>
+          </div>
+          <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" @click="closeCreateDialog">取消</Button>
+            <Button
+              data-fn="M01.F04.I03"
+              data-testid="member-pick-confirm"
+              :disabled="!picked || createMut.isPending.value"
+              @click="onPickConfirm"
+            >
+              {{ createMut.isPending.value ? "添加中…" : "添加" }}
+            </Button>
+          </div>
+        </DialogContent>
+      </DialogPortal>
+    </DialogRoot>
 
     <CrudDialog
       :open="editTarget !== null"
@@ -440,14 +520,7 @@ async function confirmStatus() {
       :open="roleTarget !== null"
       @update:open="(v) => !v && (roleTarget = null)"
       :title="`分配角色：${roleTarget?.username ?? ''}`"
-      :fields="[
-        {
-          name: 'roleIds',
-          label: '角色（多选）',
-          type: 'select',
-          options: roles.map((r) => ({ value: r.id, label: `${r.roleCode} · ${r.roleName}` })),
-        },
-      ]"
+      :fields="[{ name: 'roleIds', label: '角色（多选）' }]"
       submit-text="保存角色"
       :loading="roleAssignMut.isPending.value"
       :initial-values="roleTarget ? { roleIds: roleTarget.roleIds ?? [] } : undefined"
@@ -471,7 +544,7 @@ async function confirmStatus() {
                 }
               "
             />
-            <span class="font-mono text-xs">{{ r.roleCode }}</span>
+            <!-- 批 11：只显角色名称（roleCode 不再拼接显示） -->
             <span>{{ r.roleName }}</span>
           </label>
         </div>
@@ -535,15 +608,15 @@ async function confirmStatus() {
     <ConfirmDialog
       :open="deleteTarget !== null"
       @update:open="(v) => !v && (deleteTarget = null)"
-      :title="`删除用户「${deleteTarget?.username ?? ''}」？`"
-      description="用户删除后不可恢复，已分配的关联角色也会一并解除。"
-      confirm-text="删除"
+      :title="`移除成员「${deleteTarget?.username ?? ''}」？`"
+      description="成员移除后不可恢复，已分配的关联角色也会一并解除。"
+      confirm-text="移除"
       destructive
       :loading="deleteMut.isPending.value"
       @confirm="confirmDelete"
     />
 
-    <!-- I08 独立启停：文案随状态取反（active→停用为 suspended，否则启用回 active） -->
+    <!-- I08 独立启停：文案随状态取反（批 13 两态收敛：停用落 disabled，不再落 suspended） -->
     <ConfirmDialog
       :open="statusTarget !== null"
       @update:open="(v) => !v && (statusTarget = null)"

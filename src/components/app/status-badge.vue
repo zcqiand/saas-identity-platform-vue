@@ -16,9 +16,9 @@ const VARIANT: Record<Status, "default" | "secondary" | "destructive" | "outline
 };
 
 const LABEL_ZH: Record<Status, string> = {
-  active: "活跃",
+  active: "启用",
   invited: "已邀请",
-  suspended: "已暂停",
+  suspended: "停用",
   disabled: "已禁用",
   archived: "已归档",
   revoked: "已吊销",
@@ -27,6 +27,8 @@ const LABEL_ZH: Record<Status, string> = {
 
 interface Props {
   status: Status;
+  /** 覆盖默认中文文案（如成员域两态折叠 disabled→停用） */
+  labels?: Partial<Record<Status, string>>;
 }
 
 const props = defineProps<Props>();
@@ -34,6 +36,6 @@ const props = defineProps<Props>();
 
 <template>
   <Badge :variant="VARIANT[props.status]" class="font-normal">
-    {{ LABEL_ZH[props.status] }}
+    {{ props.labels?.[props.status] ?? LABEL_ZH[props.status] }}
   </Badge>
 </template>
