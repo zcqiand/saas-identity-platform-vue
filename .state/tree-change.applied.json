@@ -1,16 +1,16 @@
 {
   "schema": 1,
+  "mirror": true,
   "approved": false,
-  "base_sha": "3c7dffcb86ac29d0",
-  "summary": "M01.F05.I01 平台用户列表 已上线→开发中（vue 未实现平台用户页；镜像行超前于实现，gate L5 UI 入口硬红实录 2026-12-03；react/aspnetcore/springboot 均无此镜像行=先例）",
+  "base_sha": "6f99e92b9864a877",
+  "summary": "M01.F05.I01 GA 翻转（REQ-2026-038 vue 回放落地：平台用户管理页 + 侧边栏入口已实现且门禁绿，验收记录见 docs/requirements 镜像件）",
   "changes": [
     {
       "id": "M01.F05.I01",
       "action": "变更",
-      "name": "用户列表（平台级）",
-      "reason": "vue 仓未实现平台级用户页（REQ-2026-038 落地面=nextjs console + 后端）；状态退回开发中，vue 侧补齐页面后再翻回已上线"
+      "reason": "REQ-2026-038 mirror 免批：GA 翻转 开发中→已上线（vue 回放落地，与已人工验收的 nextjs/react 实现对齐）"
     }
   ],
   "sync_files": [],
-  "applied_at": "2026-12-03T00:54:45+0800"
+  "applied_at": "2026-12-05T21:04:01+0800"
 }
