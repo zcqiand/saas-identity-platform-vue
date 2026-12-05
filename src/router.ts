@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useTenantStore } from "./state/tenant-store";
 import LoginPage from "./pages/LoginPage.vue";
+import AdminUsersListPage from "./pages/AdminUsersListPage.vue";
 import AppShell from "./components/app/app-shell.vue";
 import TenantListPage from "./pages/TenantListPage.vue";
 import UserListPage from "./pages/UserListPage.vue";
@@ -35,6 +36,7 @@ export const router = createRouter({
           component: TenantApplicationsListPage,
           props: true,
         },
+        { path: "admin/users", component: AdminUsersListPage },
         { path: "admin/clients", component: AppListPage },
         { path: "admin/clients/:clientId/menus", component: MenuTreePage, props: true },
       ],
