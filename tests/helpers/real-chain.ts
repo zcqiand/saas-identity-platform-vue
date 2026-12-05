@@ -20,6 +20,7 @@ import tenantMemberSeedJson from "../../../saas-identity-platform-shared/seeds/t
 import tenantsSeedJson from "../../../saas-identity-platform-shared/seeds/tenant.json";
 import usersSeedJson from "../../../saas-identity-platform-shared/seeds/sys_user.json";
 import rolesSeedJson from "../../../saas-identity-platform-shared/seeds/sys_role.json";
+import appsSeedJson from "../../../saas-identity-platform-shared/seeds/oauth_client.json";
 
 /** token 双通道：process.env（forks pool 继承）优先，回落 vitest inject。 */
 export function testToken(): string {
@@ -70,9 +71,17 @@ export interface SeedMemberRow {
   status: string;
 }
 
+export interface SeedAppRow {
+  id: string;
+  clientId: string;
+  clientName: string;
+  status: number;
+}
+
 export const SEED = {
   tenants: tenantsSeedJson as SeedTenantRow[],
   users: usersSeedJson as SeedUserRow[],
   roles: rolesSeedJson as SeedRoleRow[],
   members: tenantMemberSeedJson as SeedMemberRow[],
+  apps: appsSeedJson as SeedAppRow[],
 };

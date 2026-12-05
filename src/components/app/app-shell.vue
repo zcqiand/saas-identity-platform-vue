@@ -7,13 +7,14 @@
 
 import { computed } from "vue";
 import { useRoute, useRouter, RouterLink } from "vue-router";
-import { LogOut, ChevronRight, Home } from "lucide-vue-next";
-import Button from "../ui/button.vue";
+import { ChevronRight, Home } from "lucide-vue-next";
 import Separator from "../ui/separator.vue";
 import Toaster from "../ui/sonner.vue";
 import SidebarNav from "./sidebar-nav.vue";
 import { buildNavItems } from "./nav-items";
 import TenantSwitcher from "../tenant-switcher.vue";
+import AppSwitcher from "../app-switcher.vue";
+import UserMenu from "../user-menu.vue";
 import BackendBadge from "./backend-badge.vue";
 import { useTenantStore } from "../../state/tenant-store";
 import { useMeWhoami } from "../../api/endpoints/me/me";
@@ -139,18 +140,10 @@ async function onLogout() {
             >{{ whoami.email ?? whoami.id }}</span
           >
           <TenantSwitcher v-if="tenantStore.currentTenantId" />
-          <!-- 登出（用户裁定 2026-09-11：移到右上角，切换租户旁） -->
-          <Button
-            variant="ghost"
-            size="sm"
-            class="gap-2 text-slate-600 hover:text-slate-900"
-            data-testid="logout-btn"
-            data-fn="M01.F04.I06"
-            @click="onLogout"
-          >
-            <LogOut class="h-4 w-4" />
-            登出
-          </Button>
+          <AppSwitcher v-if="tenantStore.currentTenantId" />
+          <!-- 2026-11-04 人工测试反馈（2026-12-05 批落地）：独立登出按钮退役，登出收进
+              UserMenu 下拉（镜像 nextjs/react 批20-23 同款顶栏）；whoami 徽标本仓保留。 -->
+          <UserMenu :on-logout="onLogout" />
         </div>
       </header>
       <Separator />
