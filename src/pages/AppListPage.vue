@@ -1,8 +1,12 @@
 <script setup lang="ts">
-// M04 — 平台级应用管理（CRUD + 启用/停用；同时承担 OAuth client 职责）
+// M04.F01 — 平台级应用维护（CRUD + 启用/停用；同时承担 OAuth client 职责）
+// REQ-2026-038 vue 回放 T5 逐字镜像 react HEAD（批21/23/24 + 第三批）：
+// FIELDS 收敛 clientName/clientId(客户端 ID)/status/scopesText(授权范围)，
+// clientSecret 服务端生成（sec- 随机）不再进表单；icon/sortOrder/isFirstParty
+// 幻影字段已从契约/DB/逻辑三处剔除（批23）；标题 应用维护（第二批同源）。
 
-import { ref, computed } from "vue";
-import { useRouter, RouterLink } from "vue-router";
+import { computed, ref } from "vue";
+import { RouterLink } from "vue-router";
 import {
   useAdminClientsCreateClient,
   useAdminClientsDeleteClient,
@@ -27,6 +31,7 @@ import TableHead from "../components/ui/table-head.vue";
 import TableHeader from "../components/ui/table-header.vue";
 import TableRow from "../components/ui/table-row.vue";
 import PageHeader from "../components/app/page-header.vue";
+import PageLoading from "../components/app/page-loading.vue";
 import StatusBadge from "../components/app/status-badge.vue";
 import EmptyState from "../components/app/empty-state.vue";
 import ConfirmDialog from "../components/app/confirm-dialog.vue";
@@ -36,51 +41,13 @@ import { toApiError } from "../api/http-client";
 import { toast } from "vue-sonner";
 
 const FIELDS: FieldDef[] = [
-  { name: "clientId", label: "Client ID", required: true, placeholder: "lab-management" },
-  { name: "clientSecret", label: "Client Secret", required: true, placeholder: "••••••" },
   {
     name: "clientName",
     label: "名称",
     required: true,
     placeholder: "建筑工程实验室管理系统",
   },
-  {
-    name: "grantTypes",
-    label: "Grant Types（逗号分隔）",
-    placeholder: "authorization_code,client_credentials",
-  },
-  {
-    name: "redirectUris",
-    label: "Redirect URIs（逗号分隔）",
-    placeholder: "https://app.example.com/callback",
-  },
-  { name: "scopesText", label: "Scopes（逗号分隔）", placeholder: "lab.read, lab.write" },
-  {
-    name: "accessTokenValidity",
-    label: "Access Token Validity（秒）",
-    type: "number",
-    defaultValue: 3600,
-  },
-  {
-    name: "refreshTokenValidity",
-    label: "Refresh Token Validity（秒）",
-    type: "number",
-    defaultValue: 2592000,
-  },
-  {
-    name: "autoApprove",
-    label: "Auto Approve",
-    type: "checkbox",
-    defaultValue: false,
-  },
-];
-
-const EDIT_FIELDS: FieldDef[] = [
-  {
-    name: "clientName",
-    label: "名称",
-    required: true,
-  },
+  { name: "clientId", label: "客户端 ID", required: true, placeholder: "lab-management" },
   {
     name: "status",
     label: "状态",
@@ -92,30 +59,47 @@ const EDIT_FIELDS: FieldDef[] = [
       { value: "0", label: "停用" },
     ],
   },
-  { name: "scopesText", label: "Scopes（逗号分隔）", placeholder: "lab.read, lab.write" },
+  { name: "scopesText", label: "授权范围（逗号分隔）", placeholder: "lab.read, lab.write" },
 ];
 
-function toAppInput(values: Record<string, unknown>): CreateOAuthClientRequest {
+const EDIT_FIELDS: FieldDef[] = FIELDS.filter((f) => f.name !== "clientId");
+
+// status 家族约定：契约/后端/fixture 全是 smallint 数字（1=启用 / 0=停用；
+// contract-test I49 锁 0/1 往返）
+const statusIsActive = (s: unknown) => s === 1;
+
+const rowName = (a: OAuthClient) => a.clientName;
+const rowScopes = (a: OAuthClient): string[] =>
+  Array.isArray(a.scopes) ? a.scopes : a.scopes ? String(a.scopes).split(",").filter(Boolean) : [];
+
+/** 契约请求（status 数字入 DTO——真后端契约含 status）。显式交叉类型替代
+ * as unknown as 双投：status 对 tsc 可见，不隐身。 */
+type ClientCreateInput = CreateOAuthClientRequest & {
+  status?: number;
+};
+type ClientUpdateInput = UpdateOAuthClientRequest & {
+  status?: number;
+};
+
+function toClientInput(values: Record<string, unknown>): ClientCreateInput {
   return {
+    // 契约 CreateOAuthClientRequest 必填：clientId/clientName/clientSecret/grantTypes/redirectUris
     clientId: String(values.clientId ?? "").trim(),
-    clientSecret: String(values.clientSecret ?? "").trim(),
     clientName: String(values.clientName ?? "").trim(),
-    grantTypes: String(values.grantTypes ?? "authorization_code,client_credentials").trim(),
-    redirectUris: String(values.redirectUris ?? "").trim(),
+    clientSecret: `sec-${Math.random().toString(36).slice(2, 14)}`,
+    grantTypes: "authorization_code,client_credentials",
+    redirectUris: "",
     scopes: values.scopesText
       ? String(values.scopesText)
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean)
           .join(",")
-      : undefined,
-    accessTokenValidity: Number(values.accessTokenValidity ?? 3600),
-    refreshTokenValidity: Number(values.refreshTokenValidity ?? 2592000),
-    autoApprove: Boolean(values.autoApprove),
+      : "",
+    status: Number(values.status ?? 1),
   };
 }
 
-const router = useRouter();
 const list = useAdminClientsListClients();
 const createMut = useAdminClientsCreateClient();
 const updateMut = useAdminClientsUpdateClient();
@@ -128,13 +112,9 @@ const deleteTarget = ref<OAuthClient | null>(null);
 
 const apps = computed<OAuthClient[]>(() => list.data.value?.data?.items ?? []);
 
-function goMenus(appId: string) {
-  router.push(`/admin/clients/${appId}/menus`);
-}
-
 async function onCreate(values: Record<string, unknown>) {
   try {
-    await createMut.mutateAsync({ data: toAppInput(values) });
+    await createMut.mutateAsync({ data: toClientInput(values) });
     createOpen.value = false;
     list.refetch();
     toast.success("应用已创建");
@@ -151,7 +131,14 @@ async function onUpdate(values: Record<string, unknown>) {
       data: {
         clientName: values.clientName as string,
         status: Number(values.status ?? 1),
-      },
+        scopes: values.scopesText
+          ? String(values.scopesText)
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .join(",")
+          : "",
+      } as ClientUpdateInput,
     });
     editTarget.value = null;
     list.refetch();
@@ -190,11 +177,11 @@ async function confirmDelete() {
 <template>
   <div class="space-y-6">
     <PageHeader
-      title="应用管理"
+      title="应用维护"
       description="平台级业务应用（同时承载 OAuth client）。每个应用有菜单树，租户通过订阅获得应用，再在租户内部分发菜单给角色。"
     >
       <template #actions>
-        <Button data-fn="M04.F04.I02" @click="createOpen = true">新建应用</Button>
+        <Button data-fn="M04.F01.I02" @click="createOpen = true">新建应用</Button>
       </template>
     </PageHeader>
     <Card>
@@ -202,15 +189,16 @@ async function confirmDelete() {
         <CardTitle>应用列表 ({{ apps.length }})</CardTitle>
       </CardHeader>
       <CardContent class="px-0">
+        <PageLoading v-if="list.isLoading.value" />
         <EmptyState
-          v-if="apps.length === 0"
+          v-else-if="apps.length === 0"
           title="还没有应用"
           description="创建第一个应用以承载菜单"
         />
         <Table v-else>
           <TableHeader>
             <TableRow>
-              <TableHead>Code / ClientID</TableHead>
+              <TableHead>代码</TableHead>
               <TableHead>名称</TableHead>
               <TableHead>状态</TableHead>
               <TableHead class="text-right">操作</TableHead>
@@ -220,11 +208,11 @@ async function confirmDelete() {
             <TableRow v-for="a in apps" :key="a.id" data-testid="app-row">
               <TableCell>
                 <div class="font-mono text-xs">{{ a.clientId }}</div>
-                <div class="font-mono text-[10px] text-slate-500">name: {{ a.clientName }}</div>
+                <div class="font-mono text-[10px] text-slate-500">clientId: {{ a.clientId }}</div>
               </TableCell>
-              <TableCell class="font-medium">{{ a.clientName }}</TableCell>
+              <TableCell class="font-medium">{{ rowName(a) }}</TableCell>
               <TableCell>
-                <StatusBadge :status="a.status === 1 ? 'active' : 'suspended'" />
+                <StatusBadge :status="statusIsActive(a.status) ? 'active' : 'suspended'" />
               </TableCell>
               <TableCell class="text-right space-x-1">
                 <Button
@@ -233,12 +221,12 @@ async function confirmDelete() {
                   data-fn="M04.F02.I01"
                   @click="() => toggleStatus(a)"
                 >
-                  {{ a.status === 1 ? "停用" : "启用" }}
+                  {{ statusIsActive(a.status) ? "停用" : "启用" }}
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  data-fn="M04.F04.I04"
+                  data-fn="M04.F01.I04"
                   @click="() => (editTarget = a)"
                 >
                   编辑
@@ -246,7 +234,7 @@ async function confirmDelete() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  data-fn="M04.F04.I05"
+                  data-fn="M04.F01.I05"
                   class="text-red-600 hover:text-red-700"
                   @click="() => (deleteTarget = a)"
                 >
@@ -281,9 +269,9 @@ async function confirmDelete() {
       :initial-values="
         editTarget
           ? {
-              clientName: editTarget.clientName,
-              status: editTarget.status === 1 ? '1' : '0',
-              scopesText: editTarget.scopes ?? '',
+              clientName: rowName(editTarget),
+              status: String(editTarget.status ?? 1),
+              scopesText: rowScopes(editTarget).join(', '),
             }
           : undefined
       "
@@ -294,7 +282,7 @@ async function confirmDelete() {
     <ConfirmDialog
       :open="deleteTarget !== null"
       @update:open="(v) => !v && (deleteTarget = null)"
-      :title="`删除应用「${deleteTarget?.clientName ?? ''}」？`"
+      :title="`删除应用「${deleteTarget ? rowName(deleteTarget) : ''}」？`"
       description="应用删除将一并删除其下所有菜单。不可撤销。"
       confirm-text="删除"
       destructive

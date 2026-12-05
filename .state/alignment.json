@@ -40,6 +40,7 @@
       "M01.F04.I01",
       "M01.F04.I03",
       "M01.F04.I06",
+      "M01.F05.I01",
       "M04.F01.I01",
       "M04.F01.I02",
       "M04.F01.I03",
@@ -88,6 +89,7 @@
       "M00.F04.I03",
       "M00.F04.I04",
       "M01.F04.I03",
+      "M01.F05.I01",
       "M04.F01.I01",
       "M04.F01.I02",
       "M04.F01.I03",
@@ -99,12 +101,6 @@
       "M04.F04.I03",
       "M04.F04.I04",
       "M04.F04.I05"
-    ],
-    "开发中但无需求文档引用": [
-      "M01.F05.I01"
-    ],
-    "开发中但代码里无 UI 入口(用户还点不到)": [
-      "M01.F05.I01"
     ]
   },
   "unreachable_shipped": [],
@@ -117,7 +113,7 @@
       "flows": [],
       "designs": [],
       "tests": [
-        "output\\saas-identity-platform-contract-test\\tests\\admin-tenants.test.ts:1024 (path)"
+        "output\\saas-identity-platform-contract-test\\tests\\admin-tenants.test.ts:1077 (path)"
       ],
       "entry": []
     },
@@ -129,8 +125,8 @@
       "flows": [],
       "designs": [],
       "tests": [
-        "output\\saas-identity-platform-contract-test\\tests\\admin-tenants.test.ts:1024 (path)",
-        "渲染租户列表，新建按钮挂 data-fn=M00.F01.I02"
+        "output\\saas-identity-platform-contract-test\\tests\\admin-tenants.test.ts:1077 (path)",
+        "渲染种子租户行（acme/globex 在列），新建按钮挂 data-fn=M00.F01.I02"
       ],
       "entry": [
         "src/pages/TenantListPage.vue"
@@ -266,7 +262,9 @@
       "name": "邀请成员",
       "status": "已上线",
       "type": "接口",
-      "requirements": [],
+      "requirements": [
+        "docs\\requirements\\REQ-2026-038-console-ga-and-user-admin.md"
+      ],
       "flows": [
         "docs\\design\\flow-function-map.md"
       ],
@@ -423,7 +421,8 @@
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-role-menus-write.test.ts:1223 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-roles-read.test.ts:3965 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-roles-write.test.ts:1193 (path)"
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-roles-write.test.ts:1193 (path)",
+        "清空按钮挂 data-fn=M00.F04.I04"
       ],
       "entry": [
         "src/pages/RoleMenuGrantPage.vue"
@@ -457,8 +456,7 @@
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:1156 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:227 (annot)",
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:3163 (annot)",
-        "渲染订阅应用按钮挂 data-fn=M00.F05.I02"
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:3163 (annot)"
       ],
       "entry": [
         "src/pages/TenantApplicationsListPage.vue"
@@ -634,10 +632,11 @@
       ],
       "designs": [],
       "tests": [
-        "output\\saas-identity-platform-contract-test\\tests\\auth.test.ts:3965 (path)"
+        "output\\saas-identity-platform-contract-test\\tests\\auth.test.ts:3965 (path)",
+        "点开下拉含登出项（登出功能收进菜单，data-fn=M01.F04.I06 随迁）"
       ],
       "entry": [
-        "src/components/app/app-shell.vue"
+        "src/components/user-menu.vue"
       ]
     },
     "M01.F04.I07": {
@@ -652,17 +651,22 @@
     },
     "M01.F05.I01": {
       "name": "用户列表（平台级）",
-      "status": "开发中",
+      "status": "已上线",
       "type": "查询",
-      "requirements": [],
+      "requirements": [
+        "docs\\requirements\\REQ-2026-038-console-ga-and-user-admin.md"
+      ],
       "flows": [],
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:1205 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:1348 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:151 (path)"
+        "output\\saas-identity-platform-contract-test\\tests\\admin-users-search.test.ts:151 (path)",
+        "页面挂 data-fn=M01.F05.I01"
       ],
-      "entry": []
+      "entry": [
+        "src/pages/AdminUsersListPage.vue"
+      ]
     },
     "M04.F01.I01": {
       "name": "OAuth 应用列表",
@@ -692,7 +696,9 @@
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:3956 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-applications.test.ts:7439 (path)"
       ],
-      "entry": []
+      "entry": [
+        "src/pages/AppListPage.vue"
+      ]
     },
     "M04.F01.I03": {
       "name": "OAuth 应用详情",
@@ -712,7 +718,9 @@
       "flows": [],
       "designs": [],
       "tests": [],
-      "entry": []
+      "entry": [
+        "src/pages/AppListPage.vue"
+      ]
     },
     "M04.F01.I05": {
       "name": "删除 OAuth 应用",
@@ -722,7 +730,9 @@
       "flows": [],
       "designs": [],
       "tests": [],
-      "entry": []
+      "entry": [
+        "src/pages/AppListPage.vue"
+      ]
     },
     "M04.F01.I06": {
       "name": "公共 client 元数据",
@@ -821,10 +831,10 @@
       "flows": [],
       "designs": [],
       "tests": [
-        "output\\saas-identity-platform-contract-test\\tests\\client-menus-write.test.ts:1047 (path)"
+        "output\\saas-identity-platform-contract-test\\tests\\client-menus-write.test.ts:1047 (path)",
+        "默认选中 lab-management，渲染种子全部菜单行 + 新建按钮 data-fn=M04.F04.I02"
       ],
       "entry": [
-        "src/pages/AppListPage.vue",
         "src/pages/MenuTreePage.vue"
       ]
     },
@@ -847,7 +857,6 @@
       "designs": [],
       "tests": [],
       "entry": [
-        "src/pages/AppListPage.vue",
         "src/pages/MenuTreePage.vue"
       ]
     },
@@ -859,10 +868,9 @@
       "flows": [],
       "designs": [],
       "tests": [
-        "每个菜单行挂 data-fn=M04.F04.I05 删除按钮"
+        "菜单行挂 data-fn=M04.F04.I05 删除按钮（每个菜单 1 个）"
       ],
       "entry": [
-        "src/pages/AppListPage.vue",
         "src/pages/MenuTreePage.vue"
       ]
     },

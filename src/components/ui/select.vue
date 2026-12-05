@@ -28,6 +28,10 @@ interface Props {
   placeholder?: string;
   disabled?: boolean;
   class?: string;
+  /** 触发按钮 id（crud-dialog 以 crud-field-<name> 寻址） */
+  id?: string;
+  /** 触发按钮 data-testid（同上；reka SelectRoot 无 DOM，attrs 穿不透，显式转发） */
+  testId?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -37,15 +41,24 @@ const props = withDefaults(defineProps<Props>(), {
 defineEmits<{
   "update:modelValue": [value: string];
 }>();
+
+// reka-ui 禁止 SelectItem value=""（空串保留给「清空选择→显示 placeholder」语义，
+// 见 SelectItem setup 断言）。「（无，顶级）」这类顶级占位项 value 恰是 ""——
+// 组件内部映射到哨兵值出惊入选项，选回时再映射回 ""，对外契约（v-model）不变。
+const EMPTY_SENTINEL = "__select_empty__";
+const toItemValue = (v: string) => (v === "" ? EMPTY_SENTINEL : v);
+const fromItemValue = (v: string) => (v === EMPTY_SENTINEL ? "" : v);
 </script>
 
 <template>
   <SelectRoot
     :model-value="props.modelValue"
     :disabled="props.disabled"
-    @update:model-value="(v) => $emit('update:modelValue', v)"
+    @update:model-value="(v) => $emit('update:modelValue', fromItemValue(v))"
   >
     <SelectTrigger
+      :id="props.id"
+      :data-testid="props.testId"
       :class="
         cn(
           'flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
@@ -78,7 +91,7 @@ defineEmits<{
           <SelectItem
             v-for="item in props.items"
             :key="item.value"
-            :value="item.value"
+            :value="toItemValue(item.value)"
             :disabled="item.disabled"
             :class="
               cn(

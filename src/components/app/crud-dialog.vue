@@ -30,9 +30,11 @@ export interface FieldDef {
   required?: boolean;
   hint?: string;
   placeholder?: string;
-  type?: "text" | "number" | "textarea" | "select" | "checkbox";
+  type?: "text" | "number" | "textarea" | "select" | "checkbox" | "password";
   options?: Array<{ value: string; label: string }>;
   defaultValue?: FieldValue;
+  /** 禁用控件（如编辑态身份字段 tenantKey/code 不可改） */
+  disabled?: boolean;
 }
 
 interface Props {
@@ -131,17 +133,21 @@ function shouldRender(name: string): boolean {
               <template v-else-if="f.type === 'textarea'">
                 <Textarea
                   :id="`crud-field-${f.name}`"
+                  :data-testid="`crud-field-${f.name}`"
                   :model-value="String(values[f.name] ?? '')"
                   :placeholder="f.placeholder"
+                  :disabled="f.disabled"
                   @update:model-value="(v) => setField(f.name, v)"
                 />
               </template>
               <template v-else-if="f.type === 'select' && f.options">
                 <SelectField
                   :id="`crud-field-${f.name}`"
+                  :test-id="`crud-field-${f.name}`"
                   :model-value="String(values[f.name] ?? '')"
                   :items="f.options"
                   :placeholder="f.placeholder ?? '请选择'"
+                  :disabled="f.disabled"
                   @update:model-value="(v) => setField(f.name, v)"
                 />
               </template>
@@ -150,6 +156,7 @@ function shouldRender(name: string): boolean {
                   <Checkbox
                     :id="`crud-field-${f.name}`"
                     :model-value="Boolean(values[f.name])"
+                    :disabled="f.disabled"
                     @update:model-value="(v) => setField(f.name, v)"
                   />
                   <span v-if="f.hint" class="text-sm text-slate-600">{{ f.hint }}</span>
@@ -158,9 +165,11 @@ function shouldRender(name: string): boolean {
               <template v-else>
                 <Input
                   :id="`crud-field-${f.name}`"
+                  :data-testid="`crud-field-${f.name}`"
                   :type="f.type ?? 'text'"
                   :model-value="String(values[f.name] ?? '')"
                   :placeholder="f.placeholder"
+                  :disabled="f.disabled"
                   @update:model-value="(v) => setField(f.name, f.type === 'number' ? Number(v) : v)"
                 />
               </template>

@@ -4,6 +4,9 @@
 
 
 ## [Unreleased]
+- feat(REQ-2026-038 vue 回放 2026-12-05)：react 425c06d 批 vue 同款回放落地（T1-T5 全量）——T1 成员页搜索选人+文案镜像；T2 admin/users 平台用户只读页+路由+侧边栏（M01.F05.I01 树镜像登记 GA，token sha 6f99e92b9864a877 已焚）；T3 顶栏 UserMenu+AppSwitcher（登出收进菜单）；T4 面包屑+PATH_SEGMENT_LABELS；T5 五页文案与结构镜像——status.ts 上收 nextjs HEAD 两态（ADR-0057：tenant 1=active/0=suspended）、crud-dialog password/disabled/data-testid 三件套、tree-table.ts 纯函数移植（buildTree/treeOptionLabel/parentMenuOptions，全角空格缩进+（无，顶级）占位）、TenantList（选中态+代码列+编辑锁 tenantKey）/RoleList（租户角色+代码列）/AppList（客户端 ID/授权范围+幻影字段剔除）/TenantApplications（客户端 ID 前置定宽+取消订阅用应用名）/MenuTree（分组/页面/操作类型列+父菜单树形下拉）/RoleMenuGrant（角色名（代码）描述+单应用授权+摘要卡删除+425c06d 双 toast 修复：save() 唯一 toast 面）逐字镜像；红先纪律全程（红证 20:53/20:59/21:08+21:13/21:29/21:41 六轮实录），L0-L5 全绿收官。同批兄弟仓：angular 同批在跑（另 agent 承载）；nextjs/react 为逐字正源与适配参照（只读未动）。
+- fix(select.vue 空值项 2026-12-05)：reka-ui 禁止 SelectItem value=""（空串保留给清空选择语义，setup 断言实录）——「（无，顶级）」顶级占位项 value 恰为 "" 会炸弹窗；组件内部映射哨兵值出惊入选项、选回映射回 ""，v-model 对外契约不变。
+- fix(测试选择器 2026-12-05)：tenant-applications 取消订阅用例 role="dialog"→role="alertdialog"（ConfirmDialog 走 reka AlertDialogContent，CrudDialog 的 DialogContent 才是 role="dialog"）；role-menu-grant beforeEach PUT 授权集加 404×3 重试（dev server 端点冷编译偶发 404，react 仓同款指纹）。
 - fix(L5 悬空引用 2026-12-03)：`oauth-client.test.ts` 5 处测试标题 M04.F03.I03→M04.F03.I02（树注记「I03 已合并进 I02 双 grant」后测试标题残留旧号；gate L5 悬空引用实录）——只改引用不删行。
 - refactor(邀请链退役回放 2026-12-03)：`UserListPage.vue` 摘除邀请成员 UI（按钮/弹窗/INVITE_FIELDS/inviteMut，`M00.F02.I06` data-fn 随迁退役注记）；`user-list.test.ts`「邀请成员：email 前缀用户名的行出现」用例退役（红证据=邀请后无 ivy-… user-row 出现，2026-12-03 gate L4 实录——nextjs 邀请链退役 2026-11-04 人裁的兄弟仓同步项，react 同批已回放）。替代路径=创建成员弹窗（既有用例覆盖）；shared tsp invitations op 退役挂账另批走人批正门（ADR-0029）。树行 I06 归 shared SSOT 不动，trace 缺引用落软告警（nextjs 先例）。angular 同款回放仍挂账。
 - chore(gen-shared 2026-12-02)：marker 刷至 shared 5012195（REQ-2026-038 契约补登消费侧对齐——orval 生成面新增 admin-users 组（listSysUsers + Page 信封模型）；本仓零实现消费，客户端产物随 marker 收敛批入库）。family marker 收敛批成员（nextjs 主批同节奏）。

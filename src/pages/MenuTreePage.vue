@@ -1,9 +1,12 @@
 <script setup lang="ts">
-// M08 — 应用下树形菜单 CRUD
-// v0.4.x：真树表格（可展开/收起）。后端返回扁平 Menu[]，前端按 parentId 自构树。
+// M04.F04 — 应用下树形菜单 CRUD（REQ-2026-038 vue 回放 T5 逐字镜像 react HEAD）
+// v0.5.0：换 src/components/app/tree-table.ts 纯函数（buildTree + parentMenuOptions
+// + flattenVisible），替代页内 inline 平铺 + 手拼下拉选项。
+// 应用切换器走 selection store（与租户选择同构，localStorage 存 code+name，
+// 默认 lab-management）；批 22/24：类型列 分组/页面/操作、父菜单下拉树形文案
+// （全角空格缩进 + └─ 引导 + 顶级占位（无，顶级））。
 
 import { computed, ref, watch } from "vue";
-import { useRoute } from "vue-router";
 import { ChevronDown, ChevronRight, FolderTree } from "lucide-vue-next";
 import {
   useClientMenusCreateSysMenu,
@@ -32,17 +35,18 @@ import TableHead from "../components/ui/table-head.vue";
 import TableHeader from "../components/ui/table-header.vue";
 import TableRow from "../components/ui/table-row.vue";
 import PageHeader from "../components/app/page-header.vue";
-import StatusBadge from "../components/app/status-badge.vue";
 import ConfirmDialog from "../components/app/confirm-dialog.vue";
 import CrudDialog from "../components/app/crud-dialog.vue";
 import type { FieldDef } from "../components/app/crud-dialog.vue";
 import SelectField from "../components/ui/select.vue";
+import { buildTree, parentMenuOptions, flattenVisible } from "../components/app/tree-table";
+import { useSelectionStore } from "../state/selection-store";
 import { toApiError } from "../api/http-client";
 import { toast } from "vue-sonner";
 
 const FIELDS: FieldDef[] = [
-  { name: "code", label: "Code", required: true, placeholder: "m-xxx" },
-  { name: "name", label: "名称", required: true, placeholder: "接样管理" },
+  // 2026-09-11 契约对齐：SysMenu{title,type(directory|menu|button),status:number}
+  { name: "title", label: "标题", required: true, placeholder: "接样管理" },
   { name: "path", label: "路径", placeholder: "receipts" },
   {
     name: "type",
@@ -56,13 +60,8 @@ const FIELDS: FieldDef[] = [
       { value: "button", label: "操作（按钮）" },
     ],
   },
-  {
-    name: "parentId",
-    label: "父菜单",
-    type: "select",
-    options: [],
-    placeholder: "（无，顶级）",
-  },
+  // 批 24 simplify：parentId 字段不再进 FIELDS——新建弹窗此前出现两个同名 select
+  // （残影 + 重复 key）；现在三处弹窗统一显式追加这一份。
   { name: "sortOrder", label: "排序", type: "number", defaultValue: 0 },
   {
     name: "status",
@@ -77,33 +76,49 @@ const FIELDS: FieldDef[] = [
   },
 ];
 
-const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "code");
+/** 父菜单 FieldDef 工厂（批 24 simplify：options 统一走 tree-table.parentMenuOptions，
+ * excludeId 排除自身，防把自己挂成自己的父级） */
+function makeParentMenuField(
+  rows: Array<{ id: string; depth: number; title?: string; path?: string }>,
+  excludeId?: string,
+): FieldDef {
+  return {
+    name: "parentId",
+    label: "父菜单",
+    type: "select",
+    defaultValue: "",
+    options: parentMenuOptions(rows, excludeId),
+  };
+}
 
-const route = useRoute();
-const appId = computed(() => String(route.params.clientId ?? ""));
+const EDIT_FIELDS = FIELDS.filter((f) => f.name !== "title");
+
+type MenuNode = Menu & { children: MenuNode[] };
+
+const selection = useSelectionStore();
 
 const appsQ = useAdminClientsListClients();
 const allApps = computed(() => appsQ.data.value?.data?.items ?? []);
-// selectedAppId 值域 = OAuthClient.clientId（code 形）——上游 RouterLink 传参、
-// 应用下拉 value、菜单 CRUD 写路径、真后端 client_id 列查询四处一致；行 UUID 只作 key。
-const selectedAppId = ref(appId.value || allApps.value[0]?.clientId || "");
+// selection store 按 code（clientId）持久化：同时匹配 id/code 两路（localStorage
+// 存 code；UUID 路径留给极少数外部直接 set id 的迁移历史），回落首个应用。
 const currentApp = computed(
-  () => allApps.value.find((a) => a.clientId === selectedAppId.value) ?? allApps.value[0],
+  () =>
+    allApps.value.find(
+      (a) => a.clientId === selection.selectedApp.id || a.id === selection.selectedApp.id,
+    ) ?? allApps.value[0],
 );
 
-const menusQ = useClientMenusListSysMenus(selectedAppId);
-// 父菜单下拉用：无视展开状态的扁平视图（深度缩进）
-const flatForSelect = computed<Array<{ menu: Menu; depth: number }>>(() => {
-  const out: Array<{ menu: Menu; depth: number }> = [];
-  const walk = (nodes: MenuNode[], depth: number) => {
-    for (const n of nodes) {
-      out.push({ menu: n.menu, depth });
-      walk(n.children, depth + 1);
-    }
-  };
-  walk(buildTree(allMenus.value), 0);
-  return out;
+// 应用切换器 v-model（code 形）：写回 selection store（与 react setSelectedApp 同构）
+const selectedAppCode = computed({
+  get: () => currentApp.value?.clientId ?? "",
+  set: (v: string) => {
+    const a = allApps.value.find((x) => x.clientId === v);
+    if (a) selection.setSelectedApp({ id: a.clientId, name: a.clientName });
+  },
 });
+
+// app 寻址统一 code 形（clientId）：真后端按 client_id 列查，行 UUID 会 404。
+const menusQ = useClientMenusListSysMenus(computed(() => selectedAppCode.value || " "));
 
 const createMut = useClientMenusCreateSysMenu();
 const updateMut = useClientMenusUpdateSysMenu();
@@ -115,78 +130,52 @@ const editTarget = ref<Menu | null>(null);
 const deleteTarget = ref<Menu | null>(null);
 const moveTarget = ref<Menu | null>(null);
 
-// 树表状态：所有有子级的父 ID 默认展开。用户点击 Chevron 切换。
-interface MenuNode {
-  menu: Menu;
-  children: MenuNode[];
-  hasChildren: boolean;
-}
-
-function buildTree(menus: Menu[]): MenuNode[] {
-  const byId = new Map<string, MenuNode>();
-  for (const m of menus) byId.set(m.id, { menu: m, children: [], hasChildren: false });
-  const roots: MenuNode[] = [];
-  for (const m of menus) {
-    const node = byId.get(m.id)!;
-    if (m.parentId && byId.has(m.parentId)) {
-      byId.get(m.parentId)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-  for (const n of byId.values()) n.hasChildren = n.children.length > 0;
-  // 兄弟内按 sortOrder,再按 path 二级排序（path 可选,空字符串靠后）
-  const sortByOrder = (a: MenuNode, b: MenuNode) =>
-    a.menu.sortOrder - b.menu.sortOrder || (a.menu.path ?? "").localeCompare(b.menu.path ?? "");
-  const recurse = (ns: MenuNode[]) => {
-    ns.sort(sortByOrder);
-    for (const n of ns) recurse(n.children);
-  };
-  recurse(roots);
-  return roots;
-}
-
-function flattenTree(
-  nodes: MenuNode[],
-  expanded: Set<string>,
-  depth: number,
-  out: Array<Menu & { depth: number; hasChildren: boolean }>,
-) {
-  for (const n of nodes) {
-    out.push({ ...n.menu, depth, hasChildren: n.hasChildren });
-    if (n.hasChildren && expanded.has(n.menu.id)) {
-      flattenTree(n.children, expanded, depth + 1, out);
-    }
-  }
-}
-
-const expandedIds = ref<Set<string>>(new Set());
-
 const allMenus = computed<Menu[]>(() => (menusQ.data.value?.data ?? []) as Menu[]);
 
-// 默认展开所有有子级的父级（首屏不折叠）。已选应用变化或菜单整体刷新就重置一次。
-function defaultParentIds(menus: Menu[]): Set<string> {
+const menuTree = computed<MenuNode[]>(() => buildTree(allMenus.value) as unknown as MenuNode[]);
+// 父菜单下拉用：展开所有节点的扁平视图（无视 expand/collapse 状态）
+const rowsForSelect = computed<Array<MenuNode & { depth: number }>>(() =>
+  flattenVisible(menuTree.value),
+);
+
+// 树表展开状态：所有有子级的父 ID 默认展开。已选应用变化或菜单整体刷新就重置一次。
+const expandedIds = ref<Set<string>>(new Set());
+
+function defaultParentIds(nodes: MenuNode[]): Set<string> {
   const s = new Set<string>();
-  for (const m of menus) if (m.parentId) s.add(m.parentId);
+  const walk = (ns: MenuNode[]) => {
+    for (const n of ns) {
+      if (n.children.length > 0) {
+        s.add(n.id);
+        walk(n.children);
+      }
+    }
+  };
+  walk(nodes);
   return s;
 }
 
 watch(
-  [allMenus, selectedAppId],
-  ([menus]) => {
-    if (menus.length > 0) expandedIds.value = defaultParentIds(menus);
+  menuTree,
+  (tree) => {
+    if (tree.length > 0) expandedIds.value = defaultParentIds(tree);
   },
   { immediate: true },
 );
 
-const rows = computed<Array<Menu & { depth: number; hasChildren: boolean }>>(() => {
-  const tree = buildTree(allMenus.value);
-  const out: Array<Menu & { depth: number; hasChildren: boolean }> = [];
-  flattenTree(tree, expandedIds.value, 0, out);
+// 可见行（按 expandedIds 折叠）
+const rows = computed<Array<MenuNode & { depth: number }>>(() => {
+  const out: Array<MenuNode & { depth: number }> = [];
+  const walk = (nodes: MenuNode[], depth: number) => {
+    for (const n of nodes) {
+      out.push(Object.assign(n, { depth }) as MenuNode & { depth: number });
+      if (n.children.length > 0 && expandedIds.value.has(n.id)) walk(n.children, depth + 1);
+    }
+  };
+  walk(menuTree.value, 0);
   return out;
 });
 
-// 切换父级展开/折叠
 function toggleExpand(id: string) {
   const next = new Set(expandedIds.value);
   if (next.has(id)) next.delete(id);
@@ -198,16 +187,14 @@ async function onCreate(values: Record<string, unknown>) {
   const parentId = values.parentId && values.parentId !== "" ? String(values.parentId) : undefined;
   try {
     await createMut.mutateAsync({
-      clientId: selectedAppId.value,
+      clientId: selectedAppCode.value,
       data: {
-        code: String(values.path ?? "").trim(),
-        name: String(values.title ?? "").trim(),
+        title: String(values.title ?? "").trim(),
         path: (values.path as string) || undefined,
-        type: values.type as "group" | "page" | "action",
+        type: values.type as "directory" | "menu" | "button",
         parentId,
         sortOrder: Number(values.sortOrder ?? 0),
-        status: values.status as "active" | "disabled",
-      } as any,
+      } as CreateSysMenuRequest,
     });
     createOpen.value = false;
     menusQ.refetch();
@@ -221,15 +208,15 @@ async function onUpdate(values: Record<string, unknown>) {
   if (!editTarget.value) return;
   try {
     await updateMut.mutateAsync({
-      clientId: selectedAppId.value,
+      clientId: selectedAppCode.value,
       menuId: editTarget.value.id,
       data: {
         title: values.title as string,
         path: (values.path as string) || undefined,
-        type: values.type as "group" | "page" | "action",
+        type: values.type as "directory" | "menu" | "button",
         sortOrder: Number(values.sortOrder ?? 0),
-        status: values.status as "active" | "disabled",
-      } as any,
+        status: Number(values.status ?? 1),
+      } as UpdateSysMenuRequest,
     });
     editTarget.value = null;
     menusQ.refetch();
@@ -244,7 +231,7 @@ async function onMove(values: Record<string, unknown>) {
   const parentId = values.parentId && values.parentId !== "" ? String(values.parentId) : undefined;
   try {
     await moveMut.mutateAsync({
-      clientId: selectedAppId.value,
+      clientId: selectedAppCode.value,
       menuId: moveTarget.value.id,
       data: { parentId },
     });
@@ -259,7 +246,7 @@ async function onMove(values: Record<string, unknown>) {
 async function confirmDelete() {
   if (!deleteTarget.value) return;
   try {
-    await deleteMut.mutateAsync({ clientId: selectedAppId.value, menuId: deleteTarget.value.id });
+    await deleteMut.mutateAsync({ clientId: selectedAppCode.value, menuId: deleteTarget.value.id });
     deleteTarget.value = null;
     menusQ.refetch();
     toast.success("菜单已删除");
@@ -278,9 +265,10 @@ async function confirmDelete() {
       <template #actions>
         <div class="flex gap-2">
           <SelectField
-            v-model="selectedAppId"
+            v-model="selectedAppCode"
             :items="allApps.map((a) => ({ value: a.clientId, label: a.clientName }))"
             placeholder="选择应用"
+            test-id="app-selector-trigger"
             class="w-64"
           />
           <Button data-fn="M04.F04.I02" @click="createOpen = true">新建菜单</Button>
@@ -291,13 +279,13 @@ async function confirmDelete() {
       <CardHeader>
         <CardTitle class="flex items-center gap-2">
           <FolderTree class="h-4 w-4 text-slate-500" />
-          菜单树 ({{ rows.length }} 项)
+          菜单树 ({{ rowsForSelect.length }} 项)
         </CardTitle>
       </CardHeader>
       <CardContent class="px-0">
         <PageLoading v-if="menusQ.isLoading.value" />
         <EmptyState
-          v-else-if="rows.length === 0"
+          v-else-if="rowsForSelect.length === 0"
           title="暂无菜单"
           description="点击右上“新建菜单”开始"
         >
@@ -311,7 +299,7 @@ async function confirmDelete() {
               <TableHead>名称</TableHead>
               <TableHead>类型</TableHead>
               <TableHead>状态</TableHead>
-              <TableHead class="text-right">操作</TableHead>
+              <TableHead class="w-0 text-right">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -328,16 +316,17 @@ async function confirmDelete() {
                   class="inline-flex items-center gap-1 font-medium"
                 >
                   <button
-                    v-if="r.hasChildren"
+                    v-if="r.children.length > 0"
                     type="button"
-                    :aria-label="expandedIds.has(r.id) ? '折叠子菜单' : '展开子菜单'"
+                    :aria-label="expandedIds.has(r.id) ? '折叠' : '展开'"
                     :data-testid="`menu-toggle-${r.id}`"
-                    class="inline-flex h-4 w-4 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                     @click="toggleExpand(r.id)"
                   >
-                    <ChevronDown v-if="expandedIds.has(r.id)" class="h-3 w-3" />
-                    <ChevronRight v-else class="h-3 w-3" />
+                    <ChevronDown v-if="expandedIds.has(r.id)" class="h-4 w-4" />
+                    <ChevronRight v-else class="h-4 w-4" />
                   </button>
+                  <span v-else class="inline-block h-5 w-5 shrink-0" aria-hidden></span>
                   {{ r.title }}
                 </span>
               </TableCell>
@@ -345,7 +334,8 @@ async function confirmDelete() {
                 <span
                   class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
                 >
-                  {{ r.type === "directory" ? "目录" : r.type === "button" ? "按钮" : "菜单" }}
+                  <!-- 批 22（2026-11-07 人工测试反馈）：契约 directory/menu/button → 分组/页面/操作 -->
+                  {{ r.type === "directory" ? "分组" : r.type === "button" ? "操作" : "页面" }}
                 </span>
               </TableCell>
               <TableCell>
@@ -355,7 +345,7 @@ async function confirmDelete() {
                   {{ r.status === 0 ? "停用" : "启用" }}
                 </span>
               </TableCell>
-              <TableCell class="text-right space-x-1">
+              <TableCell class="text-right space-x-1 whitespace-nowrap">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -392,22 +382,7 @@ async function confirmDelete() {
       :open="createOpen"
       @update:open="(v) => (createOpen = v)"
       title="新建菜单"
-      :fields="[
-        ...FIELDS,
-        {
-          name: 'parentId',
-          label: '父菜单',
-          type: 'select',
-          options: [
-            { value: '', label: '（无，顶级）' },
-            ...rows.map((m) => ({
-              value: m.id,
-              label: `${'  '.repeat(m.depth)}${m.path} · ${m.title}`,
-            })),
-          ],
-          defaultValue: '',
-        },
-      ]"
+      :fields="[...FIELDS, makeParentMenuField(rowsForSelect)]"
       submit-text="创建"
       :loading="createMut.isPending.value"
       @submit="onCreate"
@@ -417,28 +392,11 @@ async function confirmDelete() {
       :open="editTarget !== null"
       @update:open="(v) => !v && (editTarget = null)"
       title="编辑菜单"
-      :fields="
-        EDIT_FIELDS.map((f) =>
-          f.name === 'parentId'
-            ? {
-                ...f,
-                options: [
-                  { value: '', label: '（无，顶级）' },
-                  ...flatForSelect
-                    .filter((m) => m.menu.id !== editTarget?.id)
-                    .map((m) => ({
-                      value: m.menu.id,
-                      label: `${'  '.repeat(m.depth)}${m.menu.path ?? ''} · ${m.menu.title}`,
-                    })),
-                ],
-              }
-            : f,
-        )
-      "
+      :fields="[...EDIT_FIELDS, makeParentMenuField(rowsForSelect, editTarget?.id)]"
       :initial-values="
         editTarget
           ? {
-              name: editTarget.title,
+              title: editTarget.title,
               path: editTarget.path,
               type: editTarget.type,
               parentId: editTarget.parentId ?? '',
@@ -454,24 +412,9 @@ async function confirmDelete() {
     <CrudDialog
       :open="moveTarget !== null"
       @update:open="(v) => !v && (moveTarget = null)"
-      :title="`移动菜单：${moveTarget?.path ?? ''}`"
+      :title="`移动菜单：${moveTarget?.title ?? ''}`"
       description="选择新的父级菜单。无父级 = 顶级。"
-      :fields="[
-        {
-          name: 'parentId',
-          label: '父菜单',
-          type: 'select',
-          options: [
-            { value: '', label: '（无，顶级）' },
-            ...rows
-              .filter((m) => m.id !== moveTarget?.id)
-              .map((m) => ({
-                value: m.id,
-                label: `${'  '.repeat(m.depth)}${m.path} · ${m.title}`,
-              })),
-          ],
-        },
-      ]"
+      :fields="[makeParentMenuField(rowsForSelect, moveTarget?.id)]"
       submit-text="移动"
       :loading="moveMut.isPending.value"
       :initial-values="moveTarget ? { parentId: moveTarget.parentId ?? '' } : undefined"

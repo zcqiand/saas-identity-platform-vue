@@ -34,7 +34,7 @@ import { toast } from "vue-sonner";
 import { useTenantStore } from "../state/tenant-store";
 
 const FIELDS: FieldDef[] = [
-  { name: "roleCode", label: "Code", required: true, placeholder: "admin" },
+  { name: "roleCode", label: "代码", required: true, placeholder: "admin" },
   { name: "roleName", label: "名称", required: true, placeholder: "管理员" },
 ];
 
@@ -113,7 +113,7 @@ async function confirmDelete() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader title="角色权限" :description="`${tenantLabel} 的角色矩阵`">
+    <PageHeader title="租户角色" :description="`${tenantLabel} 的角色矩阵`">
       <template #actions>
         <Button data-fn="M00.F03.I02" @click="createOpen = true">新建角色</Button>
       </template>
@@ -126,7 +126,7 @@ async function confirmDelete() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Code</TableHead>
+              <TableHead>代码</TableHead>
               <TableHead>名称</TableHead>
               <TableHead class="text-right">操作</TableHead>
             </TableRow>

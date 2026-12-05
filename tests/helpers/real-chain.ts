@@ -21,6 +21,8 @@ import tenantsSeedJson from "../../../saas-identity-platform-shared/seeds/tenant
 import usersSeedJson from "../../../saas-identity-platform-shared/seeds/sys_user.json";
 import rolesSeedJson from "../../../saas-identity-platform-shared/seeds/sys_role.json";
 import appsSeedJson from "../../../saas-identity-platform-shared/seeds/oauth_client.json";
+import menusSeedJson from "../../../saas-identity-platform-shared/seeds/sys_menu.json";
+import roleMenusSeedJson from "../../../saas-identity-platform-shared/seeds/sys_role_menu.json";
 
 /** token 双通道：process.env（forks pool 继承）优先，回落 vitest inject。 */
 export function testToken(): string {
@@ -78,10 +80,45 @@ export interface SeedAppRow {
   status: number;
 }
 
+export interface SeedMenuRow {
+  id: string;
+  clientId: string;
+  parentId: string | null;
+  title: string;
+  path: string | null;
+  type: string;
+  sortOrder: number;
+}
+
+/** acme 租户的种子角色 id（roleCode 匹配；acme = seeds/tenant.json 首行）。 */
+export function acmeRoleIdByCode(roleCode: string): string {
+  const acmeId = SEED.tenants[0]!.id;
+  const role = SEED.roles.find((r) => r.tenantId === acmeId && r.roleCode === roleCode);
+  if (!role) throw new Error(`seeds 缺 acme 角色 ${roleCode}——种子契约漂移`);
+  return role.id;
+}
+
+/** 按 clientId（code 形）过滤种子菜单。 */
+export function menusByAppCode(appCode: string): SeedMenuRow[] {
+  const app = SEED.apps.find((a) => a.clientId === appCode);
+  if (!app) throw new Error(`seeds 缺应用 ${appCode}——种子契约漂移`);
+  return SEED.menus.filter((m) => m.clientId === app.id);
+}
+
+/** acme admin 角色的种子授权菜单数（sys_role_menu.json）。 */
+export function acmeAdminGrantCount(): number {
+  const roleId = acmeRoleIdByCode("admin");
+  const grant = SEED.roleMenus.find((g) => g.roleId === roleId);
+  if (!grant) throw new Error("seeds 缺 acme admin 的 sys_role_menu 行——种子契约漂移");
+  return grant.menuIds.length;
+}
+
 export const SEED = {
   tenants: tenantsSeedJson as SeedTenantRow[],
   users: usersSeedJson as SeedUserRow[],
   roles: rolesSeedJson as SeedRoleRow[],
   members: tenantMemberSeedJson as SeedMemberRow[],
   apps: appsSeedJson as SeedAppRow[],
+  menus: menusSeedJson as SeedMenuRow[],
+  roleMenus: roleMenusSeedJson as Array<{ roleId: string; tenantId: string; menuIds: string[] }>,
 };

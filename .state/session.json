@@ -1,25 +1,21 @@
 {
-  "schema": 2,
-  "project": "saas-identity-platform-vue",
-  "current_task": "5.73② 终审 B1 修复：prettier 归位（f75ff37）；批尾 unit gate r2 EXIT=0",
-  "last_session_at": "2026-09-21",
-  "last_session_summary": "终审 M1 勘误：directive 实移除 6 条",
+  "current_task": "REQ-2026-038 镜像批 vue 回放收官（T1-T5 全量，2026-12-05）",
   "done": [
-    "盘点：34/51 已上线 + 14 开发中 + 3 规划，与 react 完全对齐",
-    "gate.py -p saas-identity-platform-vue → 全绿（2026-09-10 21:10 gate --all 确认）",
-    "Task 6 收口：--all 三轮全绿（gate-snapshots-r1/r2/r3）"
+    "T1 d8c6278：成员页搜索选人+文案镜像（逐字正源 nextjs 05dae4e，status 随 nextjs HEAD 两态 ADR-0057）",
+    "T2 5949e6d+54f5709：admin/users 平台用户只读页+路由+侧边栏；树镜像登记 M01.F05.I01 GA 翻转走 tree_change 正门，token sha 6f99e92b9864a877 已焚并回验",
+    "T3 e2a17a8：顶栏 UserMenu（登出收进菜单，M01.F04.I06 随迁）+ AppSwitcher",
+    "T4 1005918：面包屑+PATH_SEGMENT_LABELS",
+    "T5：status.ts 上收 nextjs HEAD 两态（ADR-0057：tenant 1=active/0=suspended）+ crud-dialog password/disabled/data-testid 三件套 + tree-table.ts 移植（buildTree/treeOptionLabel/parentMenuOptions）+ 六页逐字镜像（TenantList/RoleList/AppList/TenantApplications/MenuTree/RoleMenuGrant；RoleMenuGrant 含 react 425c06d 终审 Important 双 toast 修复——save() 是唯一 toast 面）",
+    "T5 红先纪律：六轮红证实录（20:53/20:59/21:08+21:13/21:29/21:41），红转绿全走 phase.py --to green 正门，零 --force",
+    "收官：gate L0-L5 exit 0；TRACE_MAP=1 trace 重灌死引用 0"
   ],
-  "next": [
-    "无代码欠账；剩余项见 docs/superpowers/plans/2026-09-18-family-leftovers-remediation.md"
-  ],
-  "open_questions": [
-    "M00.F05 状态转「已上线」流程同 react 仓疑问——/tree-change 还是补测试自然转？"
-  ],
+  "next": "无代码欠账。人裁遗留（范围外，报备不修）：面包屑 admin 裸段、data-fn M01.F04.I03 错挂、clientId 空参 as never、eve suspended→active 后端映射缺口；同族挂账：angular 回放另 agent 在跑",
+  "open_questions": [],
   "dont": [
-    "不要改 version-lock.json / 给按钮加 lucide 图标 / 手写 <table>（CLAUDE.md §2）",
-    "不要手写 axios fetch（走 orval 具名函数）",
-    "注意 Boolean prop 转型坑：不传 = false 不是 undefined，默认 true 必须 withDefaults（见 memory vue-boolean-prop-cast）",
-    "--all 单值 DATABASE_URL 误连 lab_test 的教训见 saas-react session.json dont"
+    "select.vue 空值项：reka-ui 禁 SelectItem value 为空串，顶级占位走组件内哨兵映射（EMPTY_SENTINEL）",
+    "ConfirmDialog 是 AlertDialogContent（role=alertdialog），CrudDialog 才是 role=dialog，测试选择器别混",
+    "L5 悬空引用修后须等 trace.json 30 分钟新鲜窗过期（gate L4 不刷 trace，L5 复用 30min 内 trace）",
+    "真链路测试与同家族其他仓的 gate 共享 :5101 与 saas_test，并行 gate 互撞（TRUNCATE 中腰截断导致 20 秒假红与行数翻倍），家族内错峰跑"
   ],
   "active_branch": "master"
 }

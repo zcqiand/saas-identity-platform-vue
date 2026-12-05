@@ -67,7 +67,7 @@ describe("M04 应用编辑", () => {
     expect(wrapper.text()).toContain(apps[0].clientName);
 
     // 打开首行「编辑」对话框（portal 内容挂 document.body）
-    await wrapper.find('[data-fn="M04.F04.I04"]').trigger("click");
+    await wrapper.find('[data-fn="M04.F01.I04"]').trigger("click");
     await flushPromises();
 
     const nameInput = document.body.querySelector<HTMLInputElement>("#crud-field-clientName");

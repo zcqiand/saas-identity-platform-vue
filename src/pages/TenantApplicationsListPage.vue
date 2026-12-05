@@ -43,7 +43,7 @@ const STATUS_OPTIONS = [
 ];
 
 const SUBSCRIBE_FIELDS: FieldDef[] = [
-  { name: "clientId", label: "Client ID", required: true, placeholder: "lab-management" },
+  { name: "clientId", label: "客户端 ID", required: true, placeholder: "lab-management" },
   { name: "expireTime", label: "到期时间", placeholder: "2027-01-01T00:00:00Z（留空=永久）" },
 ];
 
@@ -160,23 +160,25 @@ async function confirmRemove() {
     </PageHeader>
     <Card>
       <CardHeader>
-        <CardTitle>应用订阅列表 ({{ apps.length }})</CardTitle>
+        <CardTitle>租户应用列表 ({{ apps.length }})</CardTitle>
       </CardHeader>
       <CardContent class="px-0">
         <Table v-if="apps.length > 0">
           <TableHeader>
             <TableRow>
+              <!-- 2026-11-04 人工测试反馈：客户端 ID 在前且定宽，应用名称吃剩余宽度；
+                  第三批：界面去英文——Client ID → 客户端 ID -->
+              <TableHead class="w-44">客户端 ID</TableHead>
               <TableHead>应用名称</TableHead>
-              <TableHead>Client ID</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>到期时间</TableHead>
+              <TableHead class="w-20">状态</TableHead>
+              <TableHead class="w-28">到期时间</TableHead>
               <TableHead class="text-right">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             <TableRow v-for="a in apps" :key="a.id" data-testid="tenant-app-row">
-              <TableCell class="font-medium">{{ appName(a.clientId) }}</TableCell>
               <TableCell class="font-mono text-xs">{{ a.clientId }}</TableCell>
+              <TableCell class="font-medium">{{ appName(a.clientId) }}</TableCell>
               <TableCell>
                 <span
                   class="inline-flex items-center rounded-md px-2 py-0.5 text-xs"
@@ -228,7 +230,7 @@ async function confirmRemove() {
       :open="subscribeOpen"
       @update:open="(v) => (subscribeOpen = v)"
       title="订阅应用"
-      description="输入应用 Client ID 与（可选）到期时间。订阅后租户内的角色可分配菜单权限。"
+      description="输入应用的客户端 ID 与（可选）到期时间。订阅后租户内的角色可分配菜单权限。"
       :fields="SUBSCRIBE_FIELDS"
       submit-text="创建"
       :loading="subscribeMut.isPending.value"
@@ -252,7 +254,7 @@ async function confirmRemove() {
     <ConfirmDialog
       :open="removeTarget !== null"
       @update:open="(v) => !v && (removeTarget = null)"
-      :title="`取消订阅「${removeTarget?.clientId ?? ''}」？`"
+      :title="`取消订阅「${removeTarget ? appName(removeTarget.clientId) : ''}」？`"
       description="租户下该应用的所有角色菜单授权将一并清除。不可撤销。"
       confirm-text="取消订阅"
       destructive

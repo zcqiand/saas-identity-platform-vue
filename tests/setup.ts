@@ -236,6 +236,10 @@ vi.mock("../src/api/endpoints/tenant-role-menus/tenant-role-menus", () => ({
   useTenantRoleMenusListRoleMenus: hookMocks.useTenantRoleMenusListRoleMenus,
   useTenantRoleMenusSetRoleMenus: hookMocks.useTenantRoleMenusSetRoleMenus,
   useTenantRoleMenusClearRoleMenus: hookMocks.useTenantRoleMenusClearRoleMenus,
+  // REQ-2026-038 vue 回放 T5：生成物真名（List/Set SysRoleMenus）随页面接线补齐
+  useTenantRoleMenusListSysRoleMenus: () =>
+    makeQueryStub({ data: { roleId: "r1", menuIds: [], updatedAt: "" } }),
+  useTenantRoleMenusSetSysRoleMenus: makeMutationStub,
 }));
 
 afterEach(() => {
