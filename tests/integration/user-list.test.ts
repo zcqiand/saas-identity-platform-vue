@@ -100,6 +100,18 @@ async function clickButtonWhen(text: string): Promise<void> {
   );
 }
 
+/** 按 data-testid 寻址再点（终审 Minor：文案寻址在改文案时静默落空，testid 锚住确认路径）。 */
+async function clickTestidWhen(testid: string): Promise<void> {
+  await vi.waitFor(
+    () => {
+      const el = document.querySelector(`[data-testid="${testid}"]`) as HTMLButtonElement | null;
+      expect(el).toBeTruthy();
+      el!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    },
+    { timeout: 20_000, interval: 250 },
+  );
+}
+
 function setInput(id: string, value: string): void {
   const el = document.getElementById(id) as HTMLInputElement | null;
   if (!el) throw new Error(`document.body 里找不到 #${id}`);
@@ -289,7 +301,7 @@ describe("成员管理页（tenant-scoped 用户列表，真链路）", () => {
     );
     expect(opt.disabled).toBe(false);
     opt.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await clickButtonWhen("添加");
+    await clickTestidWhen("member-pick-confirm");
     // 确认 → 真 POST /members（批 16 重建即复用）→ refetch 异步出新行
     await vi.waitFor(
       () => {

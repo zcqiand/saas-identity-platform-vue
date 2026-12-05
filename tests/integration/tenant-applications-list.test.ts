@@ -2,8 +2,9 @@
 // REQ-2026-038 vue 回放 T5：镜像 saas-react tests/integration/tenant-applications-list.test.tsx
 // （真链路；批14 + 第三批：卡片标题 租户应用列表、客户端 ID 在前且定宽、
 // 界面去英文 Client ID → 客户端 ID；取消订阅确认标题用应用名称）。
-// 种子无 tenant_application 行 → 订阅行由本文件第一个用例真 POST erp 承载
-// （globalSetup 每轮 TRUNCATE+重灌自愈）。
+// 种子每租户带一行 lab-management 订阅（shared seed-db.mjs §6）→ erp 行由本文件
+// 第一个用例真 POST 承载（globalSetup 每轮 TRUNCATE+重灌自愈）。nextjs list 无
+// ORDER BY（PG 物理序，种子行在前新插行在后）——断言/交互一律按内容寻址行，禁按位置取首行。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -166,7 +167,11 @@ describe("M00.F05 租户应用", () => {
   it("取消订阅确认弹窗标题显示应用名称「企业资源计划系统」", async () => {
     const wrapper = await mountPage();
     await waitRows(wrapper);
-    await wrapper.find('[data-fn="M00.F05.I04"]').trigger("click");
+    // 按内容寻址 ERP 行再点它自己的取消订阅按钮（首行是种子 lab-management——
+    // list 无 ORDER BY，按位置取首行会随物理序漂移，两连红实锤后改内容锚）
+    const erpRow = rows(wrapper).find((r) => r.text().includes("企业资源计划系统"));
+    expect(erpRow, "erp 订阅行在列").toBeTruthy();
+    await erpRow!.find('[data-fn="M00.F05.I04"]').trigger("click");
     await vi.waitFor(
       () => {
         expect(document.querySelector('[role="alertdialog"]')).toBeTruthy();
