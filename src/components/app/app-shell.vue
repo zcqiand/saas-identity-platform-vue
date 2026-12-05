@@ -11,7 +11,7 @@ import { ChevronRight, Home } from "lucide-vue-next";
 import Separator from "../ui/separator.vue";
 import Toaster from "../ui/sonner.vue";
 import SidebarNav from "./sidebar-nav.vue";
-import { buildNavItems } from "./nav-items";
+import { buildNavItems, PATH_SEGMENT_LABELS } from "./nav-items";
 import TenantSwitcher from "../tenant-switcher.vue";
 import AppSwitcher from "../app-switcher.vue";
 import UserMenu from "../user-menu.vue";
@@ -26,15 +26,6 @@ interface Crumb {
   hint?: string;
 }
 
-const SUB_PATH_LABEL: Record<string, string> = {
-  members: "用户",
-  roles: "角色",
-  clients: "应用",
-  applications: "应用",
-  menus: "菜单",
-  admin: "平台管理",
-};
-
 const route = useRoute();
 const router = useRouter();
 const tenantStore = useTenantStore();
@@ -43,20 +34,9 @@ const tenantForNav = computed(
   () => tenantStore.currentTenantId ?? "00000000-0000-0000-0000-000000000001",
 );
 
-// 面包屑租户名：通过 tenant-store.tenants() 拉租户列表建 id->tenant 字典；
-// 加载中/未命中显示「未知租户」。集中到 store，缓存交给 vue-query。
-const tenantsQ = tenantStore.tenants();
-const tenantById = computed(() => {
-  const items = tenantsQ.data.value?.data?.items ?? [];
-  // 双键索引：URL 段既可能是 UUID 也可能是 tenantKey
-  const m = new Map<string, (typeof items)[number]>();
-  for (const t of items) {
-    m.set(t.id, t);
-    if (t.tenantKey) m.set(t.tenantKey, t);
-  }
-  return m;
-});
-
+// 面包屑段名 = nav 菜单公共映射 PATH_SEGMENT_LABELS（nav-items 导出，2026-11-04
+// 人工测试反馈：标签与侧边栏二级菜单同源，不再页内散落 SUB_PATH_LABEL，也不含
+// 租户名——直接 首页 > 一级菜单 > 二级菜单；镜像 react 同款跳段规则）。
 const crumbs = computed<Crumb[]>(() => {
   const pathname = route.path;
   if (pathname === "/tenants" || pathname === "/") {
@@ -67,16 +47,13 @@ const crumbs = computed<Crumb[]>(() => {
   let path = "";
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
-    path += "/" + seg;
     const prev = i > 0 ? segments[i - 1] : null;
-    if (seg === "tenants" && i + 1 < segments.length) continue;
-    if (prev === "tenants") {
-      // 用户裁定 2026-09-11：面包屑显示租户名称，不再展示括号中的 ID
-      const tenant = tenantById.value.get(seg) ?? tenantById.value.get(tenantForNav.value);
-      result.push({ label: tenant ? tenant.name : "未知租户", to: path });
-      continue;
-    }
-    result.push({ label: SUB_PATH_LABEL[seg] ?? seg, to: path });
+    path += "/" + seg;
+    if (seg === "tenants" || prev === "tenants" || prev === "clients") continue;
+    // 批 14（2026-11-04 人工测试反馈）：角色下钻页只要 首页 > 租户角色——
+    // roles 后的 roleId 参数段与 menus 段都不出现
+    if (prev === "roles" || (seg === "menus" && segments[i - 2] === "roles")) continue;
+    result.push({ label: PATH_SEGMENT_LABELS[seg] ?? seg, to: path });
   }
   return result;
 });

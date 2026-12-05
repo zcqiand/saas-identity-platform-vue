@@ -74,3 +74,15 @@ export function buildNavItems(tenantForNav: string): NavItem[] {
     },
   ];
 }
+
+// 公共段名映射（2026-11-04 人工测试反馈：面包屑「首页 > 一级菜单 > 二级菜单」标签
+// 与侧边栏菜单同源，不再页内散落 SUB_PATH_LABEL）——由 nav 菜单定义推导：
+// 取每项路径末段（占位租户段为非数字即跳过）→ label。加/改菜单只动上面 buildNavItems。
+export const PATH_SEGMENT_LABELS: Record<string, string> = Object.fromEntries(
+  buildNavItems(":tenantId")
+    .map((item) => {
+      const seg = item.to.split("/").filter(Boolean).pop() ?? "";
+      return seg && !seg.includes(":") ? [seg, item.label] : null;
+    })
+    .filter((x): x is [string, string] => x !== null),
+);
