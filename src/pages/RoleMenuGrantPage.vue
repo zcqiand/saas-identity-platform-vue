@@ -53,10 +53,13 @@ const grantQ = useTenantRoleMenusListSysRoleMenus(tenantId, roleId, { clientId: 
 const saveMut = useTenantRoleMenusSetSysRoleMenus();
 
 const granted = ref<Set<string>>(new Set());
-// 只在服务端数据对象更换时整组重置（保留本地未保存勾选；refetch 落地后同源收敛）
+// 用户已编辑（勾选/清空）即停覆盖式重置——grant 数据（重）到达不冲掉编辑
+// （2026-12-06 人裁 bug 修复家族形回放；react c8d9ed7 / nextjs 88dc3f4 同款）
+const dirty = ref(false);
 watch(
   () => grantQ.data.value,
   (d) => {
+    if (dirty.value) return;
     if (d) granted.value = new Set(d.data.menuIds ?? []);
   },
   { immediate: true },
@@ -67,10 +70,12 @@ function toggle(id: string) {
   if (next.has(id)) next.delete(id);
   else next.add(id);
   granted.value = next;
+  dirty.value = true;
 }
 
 function clearAll() {
   granted.value = new Set();
+  dirty.value = true;
 }
 
 async function save() {

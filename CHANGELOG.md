@@ -5,6 +5,13 @@
 
 ## [Unreleased]
 
+- fix(role-menu-grant 覆盖式初始化 2026-12-06 人裁 bug 修复家族形回放)：页面侧
+  dirty 守卫——用户勾选/清空后 grant 数据（重）到达不再冲掉编辑（react c8d9ed7 /
+  nextjs 88dc3f4 同款；本仓页 grant 未落地时整页 PageLoading 挡交互，暴露面是
+  保存后 refetch/失效重取的数据重到达）。红先：tests/integration/role-menu-grant.test.ts
+  新钉面用例「清空后 grant 数据重到达不冲掉用户清空」——invalidateQueries 驱动真链路
+  refetch 确定性重到达，旧 watch 计数冲回 N（L4 红证 2026-12-06T10:46，322 行断言实录）；
+  修复后全量门 L0-L5 exit 0。
 - fix(终审清偿+取消订阅假红根修 2026-12-05)：①终审 Important 清偿——`src/api/endpoints/title.schemas.ts` 6 处手删 eslint-disable 回退（生成物只认生成物，回退后 L2 复验绿）；②终审 Minor——user-list dave 用例「添加」文案寻址改 data-testid=member-pick-confirm 寻址（文案改时寻址静默落空）；③tenant-applications 取消订阅用例位置寻址改内容寻址——nextjs list 无 ORDER BY（PG 物理序），种子 lab-management 行物理在前、erp 是本文件首用例新 POST 在后，按位置取首行必错挂（「取消订阅确认弹窗标题显示应用名称」两连红实锤：首行按钮落 lab-management、标题显示建筑工程实验室管理系统）；改按「企业资源计划系统」锚 ERP 行再点其自身取消订阅按钮；头注「种子无 tenant_application 行」陈旧断言同批改真（seed-db.mjs §6 每租户 × lab-management 一行）。修复后 L0-L5 exit 0。
 - feat(REQ-2026-038 vue 回放 2026-12-05)：react 425c06d 批 vue 同款回放落地（T1-T5 全量）——T1 成员页搜索选人+文案镜像；T2 admin/users 平台用户只读页+路由+侧边栏（M01.F05.I01 树镜像登记 GA，token sha 6f99e92b9864a877 已焚）；T3 顶栏 UserMenu+AppSwitcher（登出收进菜单）；T4 面包屑+PATH_SEGMENT_LABELS；T5 五页文案与结构镜像——status.ts 上收 nextjs HEAD 两态（ADR-0057：tenant 1=active/0=suspended）、crud-dialog password/disabled/data-testid 三件套、tree-table.ts 纯函数移植（buildTree/treeOptionLabel/parentMenuOptions，全角空格缩进+（无，顶级）占位）、TenantList（选中态+代码列+编辑锁 tenantKey）/RoleList（租户角色+代码列）/AppList（客户端 ID/授权范围+幻影字段剔除）/TenantApplications（客户端 ID 前置定宽+取消订阅用应用名）/MenuTree（分组/页面/操作类型列+父菜单树形下拉）/RoleMenuGrant（角色名（代码）描述+单应用授权+摘要卡删除+425c06d 双 toast 修复：save() 唯一 toast 面）逐字镜像；红先纪律全程（红证 20:53/20:59/21:08+21:13/21:29/21:41 六轮实录），L0-L5 全绿收官。同批兄弟仓：angular 同批在跑（另 agent 承载）；nextjs/react 为逐字正源与适配参照（只读未动）。
 - fix(select.vue 空值项 2026-12-05)：reka-ui 禁止 SelectItem value=""（空串保留给清空选择语义，setup 断言实录）——「（无，顶级）」顶级占位项 value 恰为 "" 会炸弹窗；组件内部映射哨兵值出惊入选项、选回映射回 ""，v-model 对外契约不变。

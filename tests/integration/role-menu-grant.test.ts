@@ -154,11 +154,15 @@ async function mountGrant() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  qc = queryClient; // 覆盖式 watch 钉面用（本文件串行，最后挂载者的 client 即当前）
   return mount(RoleMenuGrantPage, {
     attachTo: document.body,
     global: { plugins: [pinia, router, [VueQueryPlugin, { queryClient }]] },
   });
 }
+
+/** 最近一次 mountGrant 的 queryClient——invalidate 驱动 grant 真重到达用。 */
+let qc: QueryClient = null!;
 
 function grantRows(wrapper: ReturnType<typeof mount>) {
   return wrapper.findAll('[data-testid="menu-grant-row"]');
@@ -287,6 +291,36 @@ describe("M00.F04 角色菜单授权", () => {
       expect(saveBtn(wrapper).text()).toBe("保存 (0)");
     });
   }, 30_000);
+
+  // 2026-12-06 人裁 bug 修复家族形回放（react c8d9ed7 / nextjs 88dc3f4 同款钉面）：
+  // 用户清空后 grant 数据（重）到达不得冲掉编辑。vue 页 grant 未落地时整页
+  // PageLoading 挡交互，故不走 react 的在途门——改 invalidateQueries 驱动真链路
+  // refetch 确定性重到达；覆盖式 watch（data 换对象即整组重置）会把计数冲回 N。
+  it("清空后 grant 数据重到达不冲掉用户清空（覆盖式 watch 钉面）", async () => {
+    const wrapper = await mountGrant();
+    await waitRows(wrapper, menusByAppCode("lab-management").length);
+    await vi.waitFor(
+      () => {
+        expect(saveBtn(wrapper).text()).toBe(`保存 (${acmeAdminGrantCount()})`);
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    const clearBtn = wrapper
+      .findAll("button")
+      .find((b) => b.attributes("data-fn") === "M00.F04.I04")!;
+    await clearBtn.trigger("click");
+    await vi.waitFor(() => {
+      expect(saveBtn(wrapper).text()).toBe("保存 (0)");
+    });
+    await qc.invalidateQueries();
+    await vi.waitFor(
+      () => {
+        expect(qc.isFetching()).toBe(0);
+      },
+      { timeout: 20_000, interval: 250 },
+    );
+    expect(saveBtn(wrapper).text()).toBe("保存 (0)");
+  }, 60_000);
 
   // 终审 Important：保存成功 toast 恰 1 次——save() 是唯一 toast 面。
   it("保存成功后成功 toast 恰好弹一次「菜单授权已保存」", async () => {
