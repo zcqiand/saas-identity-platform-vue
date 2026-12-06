@@ -1,16 +1,16 @@
 {
   "schema": 1,
-  "mirror": true,
   "approved": false,
-  "base_sha": "6f99e92b9864a877",
-  "summary": "M01.F05.I01 GA 翻转（REQ-2026-038 vue 回放落地：平台用户管理页 + 侧边栏入口已实现且门禁绿，验收记录见 docs/requirements 镜像件）",
+  "base_sha": "3c7dffcb86ac29d0",
+  "summary": "M01.F01.I01 whoami 徽标退役（2026-12-06 人裁：顶栏邮箱徽标与 UserMenu 身份展示重复）——UI 锚摘除后前端无 /me 消费面，镜像状态退回开发中（angular fed4dfe 同款镜像状态）",
   "changes": [
     {
-      "id": "M01.F05.I01",
+      "id": "M01.F01.I01",
       "action": "变更",
-      "reason": "REQ-2026-038 mirror 免批：GA 翻转 开发中→已上线（vue 回放落地，与已人工验收的 nextjs/react 实现对齐）"
+      "name": "当前用户 whoami",
+      "reason": "2026-12-06 人裁：顶栏 whoami 邮箱徽标退役（与 UserMenu 重复），UI 锚摘除；angular 仓镜像同款状态=开发中"
     }
   ],
   "sync_files": [],
-  "applied_at": "2026-12-05T21:04:01+0800"
+  "applied_at": "2026-12-06T19:04:49+0800"
 }

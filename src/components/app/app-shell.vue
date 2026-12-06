@@ -17,7 +17,6 @@ import AppSwitcher from "../app-switcher.vue";
 import UserMenu from "../user-menu.vue";
 import BackendBadge from "./backend-badge.vue";
 import { useTenantStore } from "../../state/tenant-store";
-import { useMeWhoami } from "../../api/endpoints/me/me";
 
 interface Crumb {
   label: string;
@@ -59,11 +58,6 @@ const crumbs = computed<Crumb[]>(() => {
 });
 
 const navItems = computed(() => buildNavItems(tenantForNav.value));
-
-// 顶栏 whoami 徽标（M01 用户管理接线）：失败静默降级（retry:false + v-if，
-// 不阻塞导航）；email 缺省降级 id，title 恒为 id。
-const whoamiQ = useMeWhoami({ query: { retry: false } });
-const whoami = computed(() => whoamiQ.data.value?.data);
 
 async function onLogout() {
   // logout() 先调 API 再清 session（async）；不 await 的话 router.push 时
@@ -108,18 +102,12 @@ async function onLogout() {
           </template>
         </nav>
         <div class="flex items-center gap-3">
-          <span
-            v-if="whoami"
-            data-testid="whoami-badge"
-            data-fn="M01.F01.I01"
-            class="text-sm text-slate-600"
-            :title="whoami.id"
-            >{{ whoami.email ?? whoami.id }}</span
-          >
+          <!-- 2026-12-06 人裁：顶栏 whoami 邮箱徽标退役（与 UserMenu 身份展示
+              重复），邮箱身份只由 UserMenu 承载 -->
           <TenantSwitcher v-if="tenantStore.currentTenantId" />
           <AppSwitcher v-if="tenantStore.currentTenantId" />
           <!-- 2026-11-04 人工测试反馈（2026-12-05 批落地）：独立登出按钮退役，登出收进
-              UserMenu 下拉（镜像 nextjs/react 批20-23 同款顶栏）；whoami 徽标本仓保留。 -->
+              UserMenu 下拉（镜像 nextjs/react 批20-23 同款顶栏）。 -->
           <UserMenu :on-logout="onLogout" />
         </div>
       </header>

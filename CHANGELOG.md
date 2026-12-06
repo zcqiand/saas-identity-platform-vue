@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+- refactor(页面单标题收口第二批·扩展 2026-12-06 人裁三连)：① AppListPage
+  「应用列表 (N)」CardTitle 撤除（第四处，页头 应用维护）——CardHeader 整块
+  退役，import 清理；② TenantListPage 双标题退役——PageHeader description
+  （管理 SaaS 平台上的所有租户账号 + ·已选中 ACME Corp(acme) #description
+  slot）与「租户列表 (N)」CardTitle 整撤，selectedKey 兜底链退役（选中态由
+  行高亮承载）；③ 顶栏 whoami 邮箱徽标退役（与 UserMenu 身份展示重复）——
+  app-shell whoamiQ/whoami/useMeWhoami 整链摘除，邮箱身份只由 UserMenu 承载。
+  镜像树 M01.F01.I01 退回开发中（UI 锚摘除后前端无 /me 消费面；「已上线→
+  开发中」不在 mirror 免批三类，走人批正门：提案 --report 影响面仅流程表
+  1 处引用，2026-12-06 人批准，令牌绑定 sha=3c7dffcb86ac29d0 一写即焚已验）。
+  angular fed4dfe / react cfb1b8f / nextjs 9d82898 同批。钉面：app-list
+  「无卡片级复述标题」/ tenant-list「无复述副标题与卡片级标题」与两条 (acme)
+  复述翻转 / breadcrumb「顶栏 whoami 徽标退役」（header 元素锚——.topbar 类
+  本仓不存在，首版误用致 empty wrapper 抛错）。红先：L4 红证 2026-12-06T14:35
+  5 failed | 15 passed 实录（phase lock 红进绿出正门）；修复后三文件 20/20
+  绿，全量门 L0-L5 exit 0。
+
 - refactor(卡片级复述标题退役 2026-12-06 人裁，页面单标题收口第二批)：
   UserListPage「租户成员列表 (共 N 人)」(data-testid=user-total) /
   RoleListPage「角色列表 (N)」/ TenantApplicationsListPage「租户应用列表 (N)」

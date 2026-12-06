@@ -22,8 +22,6 @@ import type {
 import Button from "../components/ui/button.vue";
 import Card from "../components/ui/card.vue";
 import CardContent from "../components/ui/card-content.vue";
-import CardHeader from "../components/ui/card-header.vue";
-import CardTitle from "../components/ui/card-title.vue";
 import Table from "../components/ui/table.vue";
 import TableBody from "../components/ui/table-body.vue";
 import TableCell from "../components/ui/table-cell.vue";
@@ -185,9 +183,8 @@ async function confirmDelete() {
       </template>
     </PageHeader>
     <Card>
-      <CardHeader>
-        <CardTitle>应用列表 ({{ apps.length }})</CardTitle>
-      </CardHeader>
+      <!-- 2026-12-06 人裁（页面单标题收口第四处）：卡片级「应用列表 (N)」复述标题
+           退役——页头 h1 已是「应用维护」 -->
       <CardContent class="px-0">
         <PageLoading v-if="list.isLoading.value" />
         <EmptyState

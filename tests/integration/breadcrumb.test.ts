@@ -98,22 +98,20 @@ describe("AppShell 面包屑", () => {
   });
 });
 
-// 顶栏 whoami 徽标（真链路）：me 端点不在 setup.ts mock 墙内，真打 :5101。
-describe("顶栏 whoami 徽标（真链路）", () => {
-  it("顶栏渲染 whoami 徽标（email，降级 id）", async () => {
+// 顶栏 whoami 徽标退役（2026-12-06 人裁：邮箱徽标与登出侧 UserMenu 身份展示
+// 重复）。徽标摘除后邮箱身份只由 UserMenu 承载。
+describe("顶栏 whoami 徽标退役", () => {
+  it("顶栏不再渲染 whoami 邮箱徽标", async () => {
     const { wrapper } = await mountShellAt("/tenants");
-    const badge = await import("vitest").then(({ vi }) =>
+    await import("vitest").then(({ vi }) =>
       vi.waitFor(
         () => {
-          const el = wrapper.find('[data-testid="whoami-badge"]');
-          expect(el.exists()).toBe(true);
-          return el;
+          expect(wrapper.find('[data-testid="whoami-badge"]').exists()).toBe(false);
         },
         { timeout: 20_000, interval: 250 },
       ),
     );
-    expect(badge.text()).toContain("@"); // TEST_TOKEN 身份为种子用户（有 email）
-    expect(badge.attributes("title")).toBeTruthy(); // title=id
+    expect(wrapper.find("header").text(), "顶栏不得出现裸邮箱徽标").not.toContain("@acme.io");
     wrapper.unmount();
   });
 });

@@ -33,7 +33,6 @@
       "M00.F05.I02",
       "M00.F05.I03",
       "M00.F05.I04",
-      "M01.F01.I01",
       "M01.F02.I01",
       "M01.F03.I01",
       "M01.F03.I02",
@@ -101,6 +100,9 @@
       "M04.F04.I03",
       "M04.F04.I04",
       "M04.F04.I05"
+    ],
+    "开发中但代码里无 UI 入口(用户还点不到)": [
+      "M01.F01.I01"
     ]
   },
   "unreachable_shipped": [],
@@ -498,7 +500,7 @@
     },
     "M01.F01.I01": {
       "name": "当前用户 whoami",
-      "status": "已上线",
+      "status": "开发中",
       "type": "查询",
       "requirements": [],
       "flows": [
@@ -511,9 +513,7 @@
         "output\\saas-identity-platform-contract-test\\tests\\path.test.ts:1072 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\path.test.ts:1117 (path)"
       ],
-      "entry": [
-        "src/components/app/app-shell.vue"
-      ]
+      "entry": []
     },
     "M01.F02.I01": {
       "name": "分配角色",

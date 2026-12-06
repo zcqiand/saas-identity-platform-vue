@@ -21,8 +21,6 @@ import type {
 import Button from "../components/ui/button.vue";
 import Card from "../components/ui/card.vue";
 import CardContent from "../components/ui/card-content.vue";
-import CardHeader from "../components/ui/card-header.vue";
-import CardTitle from "../components/ui/card-title.vue";
 import Table from "../components/ui/table.vue";
 import TableBody from "../components/ui/table-body.vue";
 import TableCell from "../components/ui/table-cell.vue";
@@ -75,17 +73,7 @@ const deleteTarget = ref<Tenant | null>(null);
 
 const tenants = (): Tenant[] => list.data.value?.data?.items ?? [];
 
-// 已选中展示 key（2026-11-04 人工测试反馈：ACME Corp(acme)，不显示 UUID 前缀）。
-// 旧 localStorage 条目缺 key 时从列表按 id 解析 tenantKey 兜底。
 const selectedTenant = computed(() => selection.selectedTenant);
-const selectedKey = computed(() => {
-  if (!selectedTenant.value) return null;
-  return (
-    tenants().find((t) => t.id === selectedTenant.value.id)?.tenantKey ??
-    selectedTenant.value.key ??
-    selectedTenant.value.id.slice(0, 8)
-  );
-});
 
 function selectTenant(t: Tenant) {
   selection.setSelectedTenant({ id: t.id, name: t.name, key: t.tenantKey });
@@ -135,24 +123,14 @@ async function confirmDelete() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader title="租户维护" description="管理 SaaS 平台上的所有租户账号">
-      <template #description>
-        <span class="text-muted-foreground text-sm">
-          管理 SaaS 平台上的所有租户账号
-          <span v-if="selectedTenant" class="ml-3 text-slate-500 text-xs">
-            · 已选中 <span class="font-medium text-slate-700">{{ selectedTenant.name }}</span>
-            <code class="ml-1 font-mono">({{ selectedKey }})</code>
-          </span>
-        </span>
-      </template>
+    <!-- 2026-12-06 人裁（页面单标题收口第二批扩展）：职责说明副标题与「已选中
+         … (key)」复述退役——页头 h1 已是「租户维护」，选中态由行高亮承载 -->
+    <PageHeader title="租户维护">
       <template #actions>
         <Button data-fn="M00.F01.I02" @click="createOpen = true">新建租户</Button>
       </template>
     </PageHeader>
     <Card>
-      <CardHeader>
-        <CardTitle>租户列表 ({{ tenants().length }})</CardTitle>
-      </CardHeader>
       <CardContent class="px-0">
         <EmptyState
           v-if="tenants().length === 0"
