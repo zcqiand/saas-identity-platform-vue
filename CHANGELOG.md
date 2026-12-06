@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+- test(role-menu-grant CI 4 连红根修)：CI 冷机 dev server 冷编译 404 指纹
+  （本文件头注在册）落到「先跑的用例」——beforeEach 只热了 POST /roles（集合）
+  与 PUT /menus（授权路由），页面挂载首发的 GET /roles/{roleId}（详情路由）
+  全 run 首次命中→404→roleQ retry:false 死在错误态→页头永远渲染「…」占位
+  （CI run 47600100858 起四连红实录：expected '角色 …（…）…' to contain
+  'P2 授权页临时角色'；本地 dev server 常温全绿故未暴露）。修法沿本文件
+  putGrantWithRetry 正典形状推广 with404Retry 公共包装，beforeEach 增
+  warmRoleDetailRoute 预热详情路由。PUT 原逻辑零行为变化。
+
 - refactor(页面单标题收口第二批·扩展 2026-12-06 人裁三连)：① AppListPage
   「应用列表 (N)」CardTitle 撤除（第四处，页头 应用维护）——CardHeader 整块
   退役，import 清理；② TenantListPage 双标题退役——PageHeader description

@@ -96,16 +96,14 @@ async function purgeTestRoles(): Promise<void> {
   }
 }
 
-/** PUT 授权集（404 重试×3，间隔 500ms）——dev server 端点冷编译偶发 404
- * （react 仓同款指纹：「CI 冷机上端点首次编译也落在先跑的用例上」，本文件头注）。
- * 只对 404 重试；其余状态码立即抛（真断言红不掩盖）。 */
-async function putGrantWithRetry(roleId: string, menuIds: string[]): Promise<void> {
-  const url = `${ROLES_PATH}/${roleId}/menus`;
+/** dev server 端点冷编译偶发 404（react 仓同款指纹：「CI 冷机上端点首次编译也
+ * 落在先跑的用例上」，本文件头注）——只对 404 重试×3（间隔 500ms）；其余状态码
+ * 立即抛（真断言红不掩盖）。 */
+async function with404Retry<T>(fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
-      await axios.put(url, { menuIds }, { headers: authHeaders(), params: { clientId: "" } });
-      return;
+      return await fn();
     } catch (e) {
       lastErr = e;
       const status = (e as { response?: { status?: number } }).response?.status;
@@ -116,6 +114,28 @@ async function putGrantWithRetry(roleId: string, menuIds: string[]): Promise<voi
   throw lastErr;
 }
 
+async function putGrantWithRetry(roleId: string, menuIds: string[]): Promise<void> {
+  const url = `${ROLES_PATH}/${roleId}/menus`;
+  await with404Retry(() =>
+    axios.put(url, { menuIds }, { headers: authHeaders(), params: { clientId: "" } }),
+  );
+}
+
+/** 角色详情路由预热（CI 4 连红根修 2026-12-06）：beforeEach 只热了 POST /roles
+ * （集合）与 PUT /menus（授权路由），页面挂载首发的 GET /roles/{roleId}（详情
+ * 路由）在 CI 冷机是全 run 首次命中→冷编译 404→页面 roleQ retry:false 直接死在
+ * 错误态→页头永远渲染「…」占位（CI run 47600100858 起四连红实录：expected
+ * '角色 …（…）…' to contain 'P2 授权页临时角色'；本地 dev server 常温全绿）。
+ * 挂载前先真 GET 一次把详情路由编译热。 */
+async function warmRoleDetailRoute(roleId: string): Promise<void> {
+  await with404Retry(() =>
+    axios.get(`${ROLES_PATH}/${roleId}`, {
+      headers: authHeaders(),
+      params: { clientId: "" },
+    }),
+  );
+}
+
 beforeEach(async () => {
   localStorage.clear();
   installRealChain();
@@ -123,6 +143,7 @@ beforeEach(async () => {
   // 把 acme admin 的种子授权集灌进临时角色（只写 TEST- 行）：初始勾选数断言
   // 继续锚种子契约值（acmeAdminGrantCount），而状态承载不借种子角色
   await putGrantWithRetry(testRoleId, seedGrant());
+  await warmRoleDetailRoute(testRoleId);
 }, 60_000);
 
 // TEST- 行清扫：失败不掩盖用例结果——TEST- 行只污染 scratch 库，globalSetup
