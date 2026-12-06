@@ -133,11 +133,12 @@ describe("M00.F05 租户应用", () => {
     );
   }, 30_000);
 
-  // 2026-11-04 人工测试反馈（第二批）：卡片标题与侧边栏菜单同源——租户应用列表
-  it("卡片标题为 租户应用列表，不再叫 应用订阅列表", async () => {
+  // 2026-12-06 人裁（页面单标题收口第二批）：卡片级「租户应用列表 (N)」复述
+  // 标题退役——页头 h1 已是「租户应用」；旧名 应用订阅列表 仍禁
+  it("无卡片级复述标题，仍不叫 应用订阅列表", async () => {
     const wrapper = await mountPage();
     await waitRows(wrapper);
-    expect(wrapper.text()).toMatch(/租户应用列表 \(\d+\)/);
+    expect(/租户应用列表/.test(wrapper.text()), "卡片级复述标题应退役").toBe(false);
     expect(wrapper.text()).not.toContain("应用订阅列表");
   }, 30_000);
 

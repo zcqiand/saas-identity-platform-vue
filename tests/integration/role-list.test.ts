@@ -102,4 +102,11 @@ describe("M00.F03 租户角色（tenant-scoped）", () => {
     await waitRows(wrapper);
     expect(/的角色矩阵/.test(wrapper.text())).toBe(false);
   });
+
+  // 2026-12-06 人裁（页面单标题收口第二批）：卡片级「角色列表 (N)」复述标题退役
+  it("无卡片级复述标题：页面不出现「角色列表」文案", async () => {
+    const wrapper = await mountPage();
+    await waitRows(wrapper);
+    expect(/角色列表/.test(wrapper.text()), "卡片级复述标题应退役").toBe(false);
+  });
 });

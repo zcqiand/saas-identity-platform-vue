@@ -18,8 +18,6 @@ import type {
 import Button from "../components/ui/button.vue";
 import Card from "../components/ui/card.vue";
 import CardContent from "../components/ui/card-content.vue";
-import CardHeader from "../components/ui/card-header.vue";
-import CardTitle from "../components/ui/card-title.vue";
 import Table from "../components/ui/table.vue";
 import TableBody from "../components/ui/table-body.vue";
 import TableCell from "../components/ui/table-cell.vue";
@@ -155,9 +153,6 @@ async function confirmRemove() {
       </template>
     </PageHeader>
     <Card>
-      <CardHeader>
-        <CardTitle>租户应用列表 ({{ apps.length }})</CardTitle>
-      </CardHeader>
       <CardContent class="px-0">
         <Table v-if="apps.length > 0">
           <TableHeader>

@@ -316,7 +316,6 @@ async function confirmStatus() {
     </PageHeader>
     <Card>
       <CardHeader>
-        <CardTitle data-testid="user-total">租户成员列表 (共 {{ total }} 人)</CardTitle>
         <div class="flex items-center gap-2">
           <select
             v-model="statusFilter"

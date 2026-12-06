@@ -1,21 +1,18 @@
 {
-  "current_task": "REQ-2026-038 镜像批 vue 回放收官（T1-T5 全量，2026-12-05）",
+  "current_task": "role-menu-grant dirty 守卫回放批收官（2026-12-06，363bbe6 已推）",
   "done": [
-    "T1 d8c6278：成员页搜索选人+文案镜像（逐字正源 nextjs 05dae4e，status 随 nextjs HEAD 两态 ADR-0057）",
-    "T2 5949e6d+54f5709：admin/users 平台用户只读页+路由+侧边栏；树镜像登记 M01.F05.I01 GA 翻转走 tree_change 正门，token sha 6f99e92b9864a877 已焚并回验",
-    "T3 e2a17a8：顶栏 UserMenu（登出收进菜单，M01.F04.I06 随迁）+ AppSwitcher",
-    "T4 1005918：面包屑+PATH_SEGMENT_LABELS",
-    "T5：status.ts 上收 nextjs HEAD 两态（ADR-0057：tenant 1=active/0=suspended）+ crud-dialog password/disabled/data-testid 三件套 + tree-table.ts 移植（buildTree/treeOptionLabel/parentMenuOptions）+ 六页逐字镜像（TenantList/RoleList/AppList/TenantApplications/MenuTree/RoleMenuGrant；RoleMenuGrant 含 react 425c06d 终审 Important 双 toast 修复——save() 是唯一 toast 面）",
-    "T5 红先纪律：六轮红证实录（20:53/20:59/21:08+21:13/21:29/21:41），红转绿全走 phase.py --to green 正门，零 --force",
-    "收官：gate L0-L5 exit 0；TRACE_MAP=1 trace 重灌死引用 0"
+    "363bbe6：src/pages/RoleMenuGrantPage.vue 覆盖式 watch 加 dirty ref 守卫（用户勾选/清空后 grant 数据重到达不冲掉编辑；react c8d9ed7 / nextjs 88dc3f4 同款家族形）",
+    "红先：tests/integration/role-menu-grant.test.ts 新钉面用例「清空后 grant 数据重到达不冲掉用户清空」——invalidateQueries 驱动真链路 refetch 确定性重到达 + isFetching 归零锚，旧 watch 计数冲回 N（L4 红证 2026-12-06T10:46，322 行断言实录）；修复后全量门 L0-L5 exit 0",
+    "前批（2026-12-05 REQ-2026-038 T1-T5 全量镜像回放）已收官并推远端"
   ],
-  "next": "无代码欠账。人裁遗留（范围外，报备不修）：面包屑 admin 裸段、data-fn M01.F04.I03 错挂、clientId 空参 as never、eve suspended→active 后端映射缺口；同族挂账：angular 回放另 agent 在跑",
+  "next": "无代码欠账。人裁遗留（范围外，报备不修）：面包屑 admin 裸段、data-fn M01.F04.I03 错挂、clientId 空参 as never、eve suspended→active 后端映射缺口",
   "open_questions": [],
   "dont": [
     "select.vue 空值项：reka-ui 禁 SelectItem value 为空串，顶级占位走组件内哨兵映射（EMPTY_SENTINEL）",
     "ConfirmDialog 是 AlertDialogContent（role=alertdialog），CrudDialog 才是 role=dialog，测试选择器别混",
     "L5 悬空引用修后须等 trace.json 30 分钟新鲜窗过期（gate L4 不刷 trace，L5 复用 30min 内 trace）",
-    "真链路测试与同家族其他仓的 gate 共享 :5101 与 saas_test，并行 gate 互撞（TRUNCATE 中腰截断导致 20 秒假红与行数翻倍），家族内错峰跑"
+    "真链路测试与同家族其他仓的 gate 共享 :5101 与 saas_test，并行 gate 互撞（TRUNCATE 中腰截断导致 20 秒假红与行数翻倍），家族内错峰跑",
+    "vue 页 grant 未落地时整页 PageLoading 挡交互——react 式 axios 在途门不可复用；驱动 query 重到达走 invalidateQueries + isFetching 归零锚（vue-component-test-recipes 记忆条）"
   ],
   "active_branch": "master"
 }
