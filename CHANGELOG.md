@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+- refactor(页面单标题 2026-12-06 人裁镜像)：租户上下文复述副标题退役——
+  RoleListPage/UserListPage/TenantApplicationsListPage 三页 PageHeader
+  `:description="\`${tenantLabel} 的…\`"`（角色矩阵/所有成员/应用订阅）绑定撤除，
+  useTenantStore import + tenantStore + tenantFor + tenantLabel computed 取名链
+  随之整链退役（顶栏租户切换器已承载该信息；tenant-store 本体保留——LoginPage 仍消费）。
+  范围裁定与 nextjs 正源同：职责说明类（tenants 页·已选中）与实体上下文类
+  （确认弹窗 description、授权页角色名）保留。红先：三 spec 各加「页面单标题」
+  钉面（L4 红证 2026-12-06T12:33 3 failed | 22 passed 实录，phase lock 红进绿出）；
+  修复后单文件 25/25 绿，全量门 L0-L5 exit 0。正源 nextjs e4ff544；angular 同款镜像另批。
 - fix(role-menu-grant 覆盖式初始化 2026-12-06 人裁 bug 修复家族形回放)：页面侧
   dirty 守卫——用户勾选/清空后 grant 数据（重）到达不再冲掉编辑（react c8d9ed7 /
   nextjs 88dc3f4 同款；本仓页 grant 未落地时整页 PageLoading 挡交互，暴露面是

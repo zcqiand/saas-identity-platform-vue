@@ -33,7 +33,6 @@ import CrudDialog from "../components/app/crud-dialog.vue";
 import type { FieldDef } from "../components/app/crud-dialog.vue";
 import { toApiError } from "../api/http-client";
 import { toast } from "vue-sonner";
-import { useTenantStore } from "../state/tenant-store";
 
 /** M00.F05 状态码（家族约定 2026-09-10）：0=待激活 / 1=启用 / 2=停用 */
 const STATUS_OPTIONS = [
@@ -60,12 +59,9 @@ const UPDATE_FIELDS: FieldDef[] = [
 ];
 
 const route = useRoute();
-const tenantStore = useTenantStore();
 const tenantId = computed(() => String(route.params.tenantId ?? ""));
-const tenant = tenantStore.tenantFor(tenantId);
-const tenantLabel = computed(() => {
-  return tenant.value ? `租户 ${tenant.value.name}（${tenant.value.tenantKey}）` : "租户未知";
-});
+// 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+// （「X 的应用订阅」），顶栏租户切换器已承载该信息；tenantFor→tenantLabel 取名链随之整链退役。
 
 const list = useTenantApplicationsListTenantApplications(tenantId, {} as any);
 const subscribeMut = useTenantApplicationsSubscribeTenantApplication();
@@ -153,7 +149,7 @@ async function confirmRemove() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader title="租户应用" :description="`${tenantLabel} 的应用订阅`">
+    <PageHeader title="租户应用">
       <template #actions>
         <Button data-fn="M00.F05.I02" @click="subscribeOpen = true">订阅应用</Button>
       </template>

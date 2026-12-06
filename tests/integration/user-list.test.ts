@@ -444,4 +444,11 @@ describe("成员管理页（tenant-scoped 用户列表，真链路）", () => {
       { timeout: 20_000, interval: 250 },
     );
   });
+
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  it("页面单标题：不渲染「X 的所有成员」副标题", async () => {
+    const wrapper = await mountPage();
+    await waitRows();
+    expect(/的所有成员/.test(wrapper.text())).toBe(false);
+  });
 });

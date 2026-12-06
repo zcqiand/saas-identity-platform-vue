@@ -58,7 +58,6 @@ import CrudDialog from "../components/app/crud-dialog.vue";
 import type { FieldDef } from "../components/app/crud-dialog.vue";
 import { toApiError } from "../api/http-client";
 import { toast } from "vue-sonner";
-import { useTenantStore } from "../state/tenant-store";
 
 // 含 2：分页行为断言需要「每页 2 条」档（tenant1 种子 3 人 → 首页 2 行 + 第 2 页 1 行）
 const PAGE_SIZES = [2, 5, 10, 20];
@@ -115,14 +114,9 @@ interface CandidateUser {
 }
 
 const route = useRoute();
-const tenantStore = useTenantStore();
 const tenantId = computed(() => String(route.params.tenantId ?? ""));
-// 租户名走 GET /api/v1/admin/tenants/:id，加载中/失败显示「租户未知」。
-// 集中到 tenant-store.tenantFor()，缓存交给 vue-query。
-const tenant = tenantStore.tenantFor(tenantId);
-const tenantLabel = computed(() => {
-  return tenant.value ? `租户 ${tenant.value.name}（${tenant.value.tenantKey}）` : "租户未知";
-});
+// 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+// （「X 的所有成员」），顶栏租户切换器已承载该信息；tenantFor→tenantLabel 取名链随之整链退役。
 
 // I01 分页 + 状态过滤（page 0-based，家族约定 page=0/ps=20）；过滤/翻页变更回第 1 页。
 const statusFilter = ref<TenantMemberStatus | "">("");
@@ -313,7 +307,7 @@ async function confirmStatus() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader title="租户成员" :description="`${tenantLabel} 的所有成员`">
+    <PageHeader title="租户成员">
       <template #actions>
         <div class="flex items-center gap-2">
           <Button data-fn="M01.F04.I03" @click="createOpen = true">添加成员</Button>

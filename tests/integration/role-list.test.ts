@@ -95,4 +95,11 @@ describe("M00.F03 租户角色（tenant-scoped）", () => {
     expect(link.exists()).toBe(true);
     expect(link.text()).toContain("菜单授权");
   });
+
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  it("页面单标题：不渲染「X 的角色矩阵」副标题", async () => {
+    const wrapper = await mountPage();
+    await waitRows(wrapper);
+    expect(/的角色矩阵/.test(wrapper.text())).toBe(false);
+  });
 });

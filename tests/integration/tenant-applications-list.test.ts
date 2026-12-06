@@ -181,4 +181,11 @@ describe("M00.F05 租户应用", () => {
     const dlg = document.querySelector('[role="alertdialog"]')!;
     expect(dlg.textContent).toContain("取消订阅「企业资源计划系统」");
   }, 30_000);
+
+  // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+  it("页面单标题：不渲染「X 的应用订阅」副标题", async () => {
+    const wrapper = await mountPage();
+    await waitRows(wrapper);
+    expect(/的应用订阅/.test(wrapper.text())).toBe(false);
+  });
 });

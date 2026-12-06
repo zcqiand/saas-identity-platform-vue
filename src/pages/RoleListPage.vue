@@ -31,7 +31,6 @@ import CrudDialog from "../components/app/crud-dialog.vue";
 import type { FieldDef } from "../components/app/crud-dialog.vue";
 import { toApiError } from "../api/http-client";
 import { toast } from "vue-sonner";
-import { useTenantStore } from "../state/tenant-store";
 
 const FIELDS: FieldDef[] = [
   { name: "roleCode", label: "代码", required: true, placeholder: "admin" },
@@ -43,14 +42,9 @@ const EDIT_FIELDS: FieldDef[] = [
 ];
 
 const route = useRoute();
-const tenantStore = useTenantStore();
 const tenantId = computed(() => String(route.params.tenantId ?? ""));
-// 租户名走 GET /api/v1/admin/tenants/:id，加载中/失败显示「租户未知」。
-// 集中到 tenant-store.tenantFor()，缓存交给 vue-query。
-const tenant = tenantStore.tenantFor(tenantId);
-const tenantLabel = computed(() => {
-  return tenant.value ? `租户 ${tenant.value.name}（${tenant.value.tenantKey}）` : "租户未知";
-});
+// 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役
+// （「X 的角色矩阵」），顶栏租户切换器已承载该信息；tenantFor→tenantLabel 取名链随之整链退役。
 
 const list = useTenantRolesListSysRoles(tenantId, {} as any);
 const createMut = useTenantRolesCreateSysRole();
@@ -113,7 +107,7 @@ async function confirmDelete() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader title="租户角色" :description="`${tenantLabel} 的角色矩阵`">
+    <PageHeader title="租户角色">
       <template #actions>
         <Button data-fn="M00.F03.I02" @click="createOpen = true">新建角色</Button>
       </template>
