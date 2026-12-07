@@ -5,6 +5,19 @@
 
 ## [Unreleased]
 
+- feat(api): **后端切换器三→七栈扩容（2026-12-07 人裁批：镜像 saas-react a2569fc /
+  saas-angular 9a7b71d 同批裁定）**——`BACKENDS` 注册表 +rails/:5106 +fastapi/:5107
+  +laravel/:5110 +go/:5111，prod 域名表 `saas-<stack>.xiangru.uk`；消费面
+  （`SELECTABLE_BACKENDS`/`resolveBaseUrl`/`getApiBaseUrl`）三字段 const 形状本仓
+  原生，扩表即语义齐。入列判据=CT TARGETS 全契约管理后端 + prod 域名探活
+  （2026-12-07 实测七 saas 域名全过）；不入列挂账：ktor（X09 槽契约缺面）、
+  django（未进 deploy 链）。Dockerfile 无涉（prod 表=常量非 VITE 烘焙键，
+  坑 A.4 免疫形状；本仓烘焙默认 VITE_API_BASE_URL=aspnetcore 保持不动）。
+  TDD：tests/unit/backend-config.test.ts 5 例（L4 红证 23:08 在册 → 七栈表落盘 →
+  全量门 L0-L5 exit 0）。兄弟仓同步清单：——1.C-1 切换器七栈至此**四前端仓全落**
+  （lab-react 3f3c9fe / lab-vue 644f02d / lab-angular a300a14 / saas-angular 9a7b71d /
+  saas-react a2569fc / 本仓），mirror debt 清偿收官。
+
 - test(role-menu-grant CI 4 连红根修)：CI 冷机 dev server 冷编译 404 指纹
   （本文件头注在册）落到「先跑的用例」——beforeEach 只热了 POST /roles（集合）
   与 PUT /menus（授权路由），页面挂载首发的 GET /roles/{roleId}（详情路由）

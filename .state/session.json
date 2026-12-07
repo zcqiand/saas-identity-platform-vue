@@ -1,11 +1,11 @@
 {
-  "current_task": "role-menu-grant dirty 守卫回放批收官（2026-12-06，363bbe6 已推）",
+  "current_task": "切换器七栈 mirror debt 清偿收官：本仓 BACKENDS 三→七栈已落（2026-12-07 人裁批）；六前端仓全落",
   "done": [
-    "363bbe6：src/pages/RoleMenuGrantPage.vue 覆盖式 watch 加 dirty ref 守卫（用户勾选/清空后 grant 数据重到达不冲掉编辑；react c8d9ed7 / nextjs 88dc3f4 同款家族形）",
-    "红先：tests/integration/role-menu-grant.test.ts 新钉面用例「清空后 grant 数据重到达不冲掉用户清空」——invalidateQueries 驱动真链路 refetch 确定性重到达 + isFetching 归零锚，旧 watch 计数冲回 N（L4 红证 2026-12-06T10:46，322 行断言实录）；修复后全量门 L0-L5 exit 0",
-    "前批（2026-12-05 REQ-2026-038 T1-T5 全量镜像回放）已收官并推远端"
+    "backend-config.ts 七栈扩容 + tests/unit/backend-config.test.ts 5 例 TDD（L4 红证 23:08 → 全量门 exit 0）；CHANGELOG 记档"
   ],
-  "next": "无代码欠账。人裁遗留（范围外，报备不修）：面包屑 admin 裸段、data-fn M01.F04.I03 错挂、clientId 空参 as never、eve suspended→active 后端映射缺口",
+  "next": [
+    "push master；tag 部署待人裁（prod 切换器生效面）"
+  ],
   "open_questions": [],
   "dont": [
     "select.vue 空值项：reka-ui 禁 SelectItem value 为空串，顶级占位走组件内哨兵映射（EMPTY_SENTINEL）",
