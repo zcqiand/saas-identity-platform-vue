@@ -6,7 +6,7 @@
     "features": 14,
     "items": 55
   },
-  "warnings_total": 88,
+  "warnings_total": 89,
   "warnings": {
     "已上线但无设计映射": [
       "M00.F01.I01",
@@ -62,6 +62,7 @@
       "M00.F01.I03",
       "M00.F01.I04",
       "M00.F01.I05",
+      "M00.F02.I06",
       "M00.F02.I08",
       "M01.F02.I01",
       "M04.F01.I03",
@@ -182,7 +183,7 @@
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:1021 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:2597 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-relink.test.ts:1201 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1396 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1401 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write.test.ts:987 (path)"
       ],
       "entry": [
@@ -203,7 +204,7 @@
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:1021 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:2597 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-relink.test.ts:1201 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1396 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:1401 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write.test.ts:987 (path)"
       ],
       "entry": [
@@ -254,7 +255,9 @@
       ],
       "designs": [],
       "tests": [
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:3771 (path)"
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-read.test.ts:3771 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:755 (annot)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:8566 (annot)"
       ],
       "entry": [
         "src/pages/UserListPage.vue"
@@ -271,9 +274,7 @@
         "docs\\design\\flow-function-map.md"
       ],
       "designs": [],
-      "tests": [
-        "output\\saas-identity-platform-contract-test\\tests\\tenant-members-write-2.test.ts:8595 (annot)"
-      ],
+      "tests": [],
       "entry": []
     },
     "M00.F02.I07": {
@@ -406,6 +407,8 @@
       "designs": [],
       "tests": [
         "output\\saas-identity-platform-contract-test\\tests\\tenant-role-menus-write.test.ts:1223 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-role-menus-write.test.ts:6171 (annot)",
+        "output\\saas-identity-platform-contract-test\\tests\\tenant-role-menus-write.test.ts:6288 (annot)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-roles-read.test.ts:3965 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\tenant-roles-write.test.ts:1193 (path)"
       ],
@@ -769,13 +772,15 @@
       ],
       "designs": [],
       "tests": [
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:10770 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:1799 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:2700 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:3431 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:4566 (path)",
         "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:5331 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:8048 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:9541 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:6229 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:6564 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:9277 (path)",
         "returns 400 INVALID_REDIRECT_URI when redirect not in whitelist M04.F03.I01",
         "returns {code, state} for a valid request M04.F03.I01",
         "saveState + consumeState round-trips and clears M04.F03.I01"
@@ -795,12 +800,12 @@
         "clearTokens on empty session is a no-op M04.F03.I02",
         "clearTokens removes only token fields M04.F03.I02",
         "exchanges code for access_token + refresh_token M04.F03.I02",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:11105 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:12055 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:6035 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:7267 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:8493 (path)",
-        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:9983 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:11212 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:12334 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:13284 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:7264 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:8496 (path)",
+        "output\\saas-identity-platform-contract-test\\tests\\oauth.test.ts:9722 (path)",
         "persistTokens preserves user metadata M04.F03.I02",
         "persistTokens tolerates malformed prior session M04.F03.I02",
         "rejects unknown refresh_token with 400 INVALID_GRANT M04.F03.I02",

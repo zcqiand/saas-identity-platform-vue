@@ -111,6 +111,7 @@ describe.skipIf(!LIVE)(
       const result = await oauthAuthorize({
         clientId: "test-client",
         redirectUri: "http://localhost:5103/oauth/callback",
+        scope: "lab.read",
         state,
       });
       expect(result.code).toMatch(/^saas-code-/);
@@ -122,6 +123,7 @@ describe.skipIf(!LIVE)(
         oauthAuthorize({
           clientId: "test-client",
           redirectUri: "http://evil.example.com/callback",
+          scope: "lab.read",
           state: generateState(),
         }),
       ).rejects.toMatchObject({ response: { status: 400 } });
@@ -139,6 +141,7 @@ describe.skipIf(!LIVE)(
       const { code } = await oauthAuthorize({
         clientId: "test-client",
         redirectUri: "http://localhost:5103/oauth/callback",
+        scope: "lab.read",
         state,
       });
       const tokens = await oauthExchangeCode({
@@ -156,6 +159,7 @@ describe.skipIf(!LIVE)(
       const { code } = await oauthAuthorize({
         clientId: "test-client",
         redirectUri: "http://localhost:5103/oauth/callback",
+        scope: "lab.read",
         state,
       });
       await oauthExchangeCode({
@@ -181,6 +185,7 @@ describe.skipIf(!LIVE)(
       const { code } = await oauthAuthorize({
         clientId: "test-client",
         redirectUri: "http://localhost:5103/oauth/callback",
+        scope: "lab.read",
         state,
       });
       const initial = await oauthExchangeCode({
