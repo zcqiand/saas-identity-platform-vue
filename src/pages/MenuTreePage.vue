@@ -279,7 +279,9 @@ async function confirmDelete() {
       <CardHeader>
         <CardTitle class="flex items-center gap-2">
           <FolderTree class="h-4 w-4 text-slate-500" />
-          菜单树 ({{ rowsForSelect.length }} 项)
+          <!-- 2026-12-08 人裁（计数卡第三批）：卡片级「菜单树 (N 项)」复述计数
+               退役——页头 h1 已承载单标题（react 4e4b2ee 同批镜像） -->
+          菜单树
         </CardTitle>
       </CardHeader>
       <CardContent class="px-0">

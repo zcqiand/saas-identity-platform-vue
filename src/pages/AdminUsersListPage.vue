@@ -52,7 +52,9 @@ function onSearch() {
     <Card>
       <CardHeader>
         <CardTitle class="flex items-center gap-3">
-          <span>用户列表 ({{ users.length }})</span>
+          <!-- 2026-12-08 人裁（计数卡第三批）：卡片级「用户列表 (N)」复述计数
+               退役——页头 h1 已承载单标题（react 4e4b2ee 同批镜像） -->
+          <span>用户列表</span>
           <span class="flex items-center gap-2 font-normal">
             <Input
               v-model="searchInput"
