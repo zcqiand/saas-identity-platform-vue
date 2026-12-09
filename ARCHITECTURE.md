@@ -1,8 +1,8 @@
 # saas-identity-platform-vue 架构
 
-> 一句话定位：saas-identity-platform 多仓家族中的 **Vue 前端仓**——用 Vue 3.5 + Vite + Pinia + Vue Query 实现同一份产品契约的管理端 SPA，API 客户端与类型全部来自 shared 契约仓的 orval 生成物，可对接 nextjs / aspnetcore / springboot 三个真后端。
+> 一句话定位：saas-identity-platform 多仓家族中的 **Vue 前端仓**——用 Vue 3.5 + Vite + Pinia + Vue Query 实现同一份产品契约的管理端 SPA，API 客户端与类型全部来自 shared 契约仓的 orval 生成物，可对接家族七栈真后端（真默认 nextjs :5101，1.C-4）。
 
-生成日期：2026-09-22 ｜ 锚定 HEAD：c759d15 ｜ 生成方式：DeepWiki 风格架构扫描
+生成日期：2026-12-09（1.C-4 切换器收口批随批重制；初版 2026-09-22）｜ 锚定 HEAD：1.C-4 工作区（提交后补）｜ 生成方式：DeepWiki 风格架构扫描 + 随批增量重制
 
 > 原 `docs/ARCHITECTURE.md`（旧式结构/边界/数据流长文）已于 2026-09-22 移除，由本文取代。
 
@@ -35,9 +35,8 @@ flowchart LR
 
     shared["shared 契约仓\nTypeSpec → openapi.yaml"]
     msw["msw 仓（fixtures 种子，直读相对路径）"]
-    b1["saas-nextjs :5101"]
-    b2["saas-aspnetcore :5104"]
-    b3["saas-springboot :5105"]
+    b1["saas-nextjs :5101（真默认）"]
+    bk["七栈可选（登录页切换器）：<br/>aspnetcore :5104 / springboot :5105 / rails :5106 /<br/>fastapi :5107 / laravel :5110 / go :5111"]
 
     shared -- "gen-shared 两步 codegen" --> ep
     msw -- "tests 直读 seeds/*.json" --> tests["tests/global-setup.ts"]
@@ -48,9 +47,8 @@ flowchart LR
     store --> router
     router --> shell --> pages
     pages --> ep
-    hc -- "运行时切换/默认 5101" --> b1
-    hc --> b2
-    hc --> b3
+    hc -- "运行时切换（仅登录页）/真默认 5101" --> b1
+    hc -.-> bk
     tests -- "TRUNCATE+重灌种子" --> pg[("nextjs 的 PG 库")]
 ```
 
@@ -66,7 +64,7 @@ flowchart LR
 |---|---|---|
 | `src/api/endpoints/` | orval 生成的 API 层（唯一 API 面），按 tag 拆 11 模块，每个端点 = 具名函数 + vue-query hook；schema 收敛在 `title.schemas.ts` | `admin-tenants/admin-tenants.ts`、`oauth/oauth.ts`、`title.schemas.ts` |
 | `src/api/http-client.ts` | 装 axios 请求/响应拦截器（baseURL + Bearer）；`ApiError` 封装；401 统一清会话踢回 `/login` | `http-client.ts`（121 行） |
-| `src/api/backend-config.ts` | 后端寻址：BACKENDS 端口表 + prod 域名；dev 运行时切换器（localStorage `saas.api.backend`），prod 构建剔除无 prodBaseUrl 项 | `backend-config.ts`（97 行） |
+| `src/api/backend-config.ts` | 后端寻址：七栈 BACKENDS 端口表 + prod 域名；真默认 `DEFAULT_BACKEND_KEY="nextjs"`（未选/无效 key 浏览器档归一，SSR 档 ""），dev 运行时切换器（localStorage `saas.api.backend`），prod 构建剔除无 prodBaseUrl 项 | `backend-config.ts` |
 | `src/api/env.ts` | `import.meta.env.VITE_*` 仓内唯一适配点，非空才采纳 | `env.ts`（19 行） |
 | `src/state/` | Pinia 会话 store：tenant + JWT + user，持久化 `saas.tenant`，首次 `useTenantStore()` 同步 hydrate | `tenant-store.ts`（165 行） |
 | `src/lib/oauth-flow.ts` | RFC 6749 §4.1 授权码流薄封装（state 生成/常量时间校验），叠在 orval `oAuthAuthorize/oAuthToken` 上 | `oauth-flow.ts`（147 行） |
@@ -89,7 +87,7 @@ sequenceDiagram
     participant P as TenantListPage
     participant Q as vue-query hook<br/>useAdminTenantsListTenants
     participant A as axios 拦截器<br/>http-client.ts
-    participant B as 后端 :5101/:5104/:5105
+    participant B as 后端 :5101（真默认）/ 七栈切换
 
     U->>R: GET /tenants
     R->>S: useTenantStore()（同步 hydrate localStorage["saas.tenant"]）
@@ -139,14 +137,14 @@ sequenceDiagram
 
 | key | 用途 | 缺失时行为 |
 |---|---|---|
-| `VITE_API_BASE_URL` | 后端 base URL（单 URL，ADR-0014） | `env.ts` 回落 `""`；`getApiBaseUrl()` 兜底 `http://localhost:5101`（dev 运行时切换器选择优先） |
+| `VITE_API_BASE_URL` | 后端 base URL（单 URL，ADR-0014；SSR 档/回落语义） | `env.ts` 回落 `""`；`getApiBaseUrl()` 兜底 `http://localhost:5101`（浏览器档真默认 nextjs 归一优先，1.C-4） |
 | `VITE_API_MODE` | UI 显示标签，不参与路由 | `env.ts` 回落 `"msw"`；`getApiMode()` 回落 `"nextjs"` |
 | `VITE_DEV_PORT` | dev server 端口（saas 段 X03 = 5103） | `vite.config.ts` 兜底 5103；空串不采纳（防静默兜底） |
 | `VITE_LOGIN_CLIENT_ID` | 登录页 clientId 兜底（= oauth_client.client_id，ADR-0030） | prod 由 Dockerfile `ENV` 烘焙 `saas-console`；dev 取值见 `.env.example` |
 | `DATABASE_URL` | 仅测试：globalSetup 灌种子的目标库 | **fail-fast**：只认 `process.env`，禁回落 `.env.local`（防 TRUNCATE 误伤真库） |
 | `TEST_TOKEN` | 仅测试：真链路 JWT 双通道之一 | 回落 vitest `inject("TEST_TOKEN")`；再缺失由测试失败暴露 |
 
-**端口**：dev server 5103；容器内 nginx :80 → VPS host 5103（`docker run -p 127.0.0.1:5103:80`）；后端切换表 nextjs :5101 / aspnetcore :5104 / springboot :5105，prod 对应 `saas-{nextjs,aspnetcore,springboot}.xiangru.uk`。
+**端口**：dev server 5103；容器内 nginx :80 → VPS host 5103（`docker run -p 127.0.0.1:5103:80`）；后端切换表七栈（2026-12-07 扩容）nextjs :5101 / aspnetcore :5104 / springboot :5105 / rails :5106 / fastapi :5107 / laravel :5110 / go :5111，prod 对应 `saas-<stack>.xiangru.uk`；**nextjs 为真默认（`DEFAULT_BACKEND_KEY`），切换器只挂登录页（1.C-4，2026-12-09 人裁）**。
 
 **部署链**：`Dockerfile` 两阶段——`node:24-alpine` builder（clone sibling msw + shared 仓 → `npm install --legacy-peer-deps` → `ENV` 显式烘焙 prod VITE_*（`.env.production` 不进 build context）→ `npm run build`）→ `nginx:alpine` runtime。CI 推 `:latest` + `:<tag>` 双镜像；`deploy/saas-identity-platform-vue.sh` 在 VPS 拉镜像起容器（SPA 无运行时 env 注入，故**不** mount `--env-file`）；`deploy/setup-vps.sh` + `nginx-vps.conf.example` 完成 VPS nginx 自举。tag 即放行：全量回归绿后打 `v<MAJOR>.<MINOR>.<PATCH>-<YYYYMMDD>`。
 

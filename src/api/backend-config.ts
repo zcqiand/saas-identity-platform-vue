@@ -88,10 +88,16 @@ export function resolveSelectedBackendUrl(key: string): string {
 
 const BACKEND_LS_KEY = "saas.api.backend";
 
-/** 当前选中的后端 key（"" = 未选择，走 env 默认）。SSR 环境返回 ""。 */
+/** 真默认后端（2026-12-09 人裁 1.C-4）：浏览器未选/无效 key 一律归一到它。 */
+export const DEFAULT_BACKEND_KEY = "nextjs";
+
+/** 当前选中的后端 key。浏览器未选/无效 key 归一到 DEFAULT_BACKEND_KEY；
+ * SSR（无 window/localStorage）返回 ""——服务端取数保持 env 语义，不归一。 */
 export function getSelectedBackend(): string {
   try {
-    return globalThis.localStorage?.getItem(BACKEND_LS_KEY) ?? "";
+    const raw = globalThis.localStorage?.getItem(BACKEND_LS_KEY) ?? "";
+    if (raw && SELECTABLE_BACKENDS.some((b) => b.key === raw)) return raw;
+    return typeof window !== "undefined" ? DEFAULT_BACKEND_KEY : "";
   } catch {
     return "";
   }
@@ -107,7 +113,7 @@ export function setSelectedBackend(key: string): void {
 }
 
 export function getApiBaseUrl(): string {
-  // 运行时切换优先；未选择时走 env。
+  // 运行时切换优先；未选择（归一 DEFAULT_BACKEND_KEY，恒有命中）时走 env。
   const selected = getSelectedBackend();
   if (selected) {
     // 选中项在当前构建不可见（如 prod 残留旧 key）→ 落回 env 默认

@@ -15,7 +15,6 @@ import { buildNavItems, PATH_SEGMENT_LABELS } from "./nav-items";
 import TenantSwitcher from "../tenant-switcher.vue";
 import AppSwitcher from "../app-switcher.vue";
 import UserMenu from "../user-menu.vue";
-import BackendBadge from "./backend-badge.vue";
 import { useTenantStore } from "../../state/tenant-store";
 
 interface Crumb {
@@ -70,11 +69,8 @@ async function onLogout() {
 <template>
   <div class="min-h-screen flex bg-gradient-to-br from-slate-50 via-white to-slate-100">
     <Toaster />
-    <SidebarNav :items="navItems">
-      <template #footerExtras>
-        <BackendBadge />
-      </template>
-    </SidebarNav>
+    <SidebarNav :items="navItems" />
+    <!-- 1.C-4（2026-12-09 人裁）：后端切换器只放登录界面，内页挂载已撤 -->
     <div class="flex-1 flex flex-col min-w-0">
       <header
         class="h-14 bg-white/80 backdrop-blur border-b border-slate-200 flex items-center justify-between px-6 shrink-0"

@@ -3,65 +3,20 @@
   "project": "saas-identity-platform-vue",
   "tier": "full",
   "excluded_tier": [],
-  "passed": true,
+  "passed": false,
   "partial": true,
   "ran": [
-    "L0",
-    "L0.no_fallback",
-    "L0.5",
-    "L1",
-    "L2",
     "L3"
   ],
-  "checked_at": "2026-12-09T00:59:45+0800",
+  "checked_at": "2026-12-09T19:55:59+0800",
   "gates": [
-    {
-      "level": "L0",
-      "name": "结构完整性",
-      "passed": true,
-      "returncode": 0,
-      "duration_s": 0.89,
-      "output": ""
-    },
-    {
-      "level": "L0.no_fallback",
-      "name": "业务身份字段兜底（ADR-0019）",
-      "passed": true,
-      "returncode": 0,
-      "duration_s": 0.391,
-      "output": "L0.no_fallback: 扫描 85 文件, 跳过 0; 0 命中。"
-    },
-    {
-      "level": "L0.5",
-      "name": "env 一致性",
-      "passed": true,
-      "returncode": 0,
-      "duration_s": 16.578,
-      "output": "[OK] saas-identity-platform 家族 env 一致(10 个 synced key + deploy parity)"
-    },
-    {
-      "level": "L1",
-      "name": "格式",
-      "passed": true,
-      "returncode": 0,
-      "duration_s": 27.234,
-      "output": "Checking formatting...\nAll matched files use Prettier code style!"
-    },
-    {
-      "level": "L2",
-      "name": "静态检查",
-      "passed": true,
-      "returncode": 0,
-      "duration_s": 290.61,
-      "output": "D:\\qiand-life\\1-projects\\xr-code-suite\\output\\saas-identity-platform-vue\\src\\api\\endpoints\\title.schemas.ts\n   10:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-redeclare')\n  227:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-redeclare')\n  273:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-redeclare')\n  308:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-redeclare')\n  342:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-redeclare')\n  351:1  warning  Unused eslint-disable directive (no problems were reported from '@typescript-eslint/no-redeclare')\n\n✖ 6 problems (0 errors, 6 warnings)\n  0 errors and 6 warnings potentially fixable with the `--fix` option."
-    },
     {
       "level": "L3",
       "name": "类型",
-      "passed": true,
-      "returncode": 0,
-      "duration_s": 220.843,
-      "output": ""
+      "passed": false,
+      "returncode": 2,
+      "duration_s": 10.906,
+      "output": "tests/unit/backend-config.test.ts(8,3): error TS2305: Module '\"../../src/api/backend-config\"' has no exported member 'DEFAULT_BACKEND_KEY'."
     }
   ]
 }

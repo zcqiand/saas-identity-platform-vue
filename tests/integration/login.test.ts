@@ -269,9 +269,9 @@ describe("登录页后端切换器", () => {
     return [...document.body.querySelectorAll('[role="menuitem"]')] as HTMLElement[];
   }
 
-  it("渲染 BackendBadge，未选择时显示 env 默认", () => {
+  it("渲染 BackendBadge，未选择时默认显示 nextjs（真默认，1.C-4）", () => {
     const wrapper = mountWithProviders(LoginPage);
-    expect(badgeTrigger(wrapper).text()).toContain("(env 默认)");
+    expect(badgeTrigger(wrapper).text()).toContain("nextjs");
     wrapper.unmount();
   });
 
@@ -289,17 +289,31 @@ describe("登录页后端切换器", () => {
     wrapper.unmount();
   });
 
-  it("切回 env 默认 -> localStorage 清除", async () => {
-    localStorage.setItem("saas.api.backend", "springboot");
+  it("无「env 默认」项、七栈齐全；存储无效 key（跨构建遗留）归一显示默认 nextjs；app-shell 内页无挂载（1.C-4）", async () => {
+    // 源文件挂载面断言：切换器只放登录界面，app-shell 内页撤挂载
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const appShellSrc = readFileSync(
+      resolve(process.cwd(), "src/components/app/app-shell.vue"),
+      "utf8",
+    );
+    expect(appShellSrc).not.toContain("backend-badge");
+    const loginSrc = readFileSync(resolve(process.cwd(), "src/pages/LoginPage.vue"), "utf8");
+    expect(loginSrc).toContain("backend-badge");
+
+    localStorage.setItem("saas.api.backend", "legacy-nginx");
     const wrapper = mountWithProviders(LoginPage, mountOpts);
-    expect(badgeTrigger(wrapper).text()).toContain("springboot");
+    expect(badgeTrigger(wrapper).text()).toContain("nextjs");
+    expect(badgeTrigger(wrapper).text()).not.toContain("legacy-nginx");
     await badgeTrigger(wrapper).trigger("click", { button: 0, ctrlKey: false });
-    const target = menuItems().find((el) => el.textContent?.includes("env 默认"));
-    expect(target).toBeTruthy();
-    target!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await flushPromises();
-    expect(localStorage.getItem("saas.api.backend")).toBeNull();
-    expect(badgeTrigger(wrapper).text()).toContain("(env 默认)");
+    expect(menuItems().find((el) => el.textContent?.includes("env 默认"))).toBeUndefined();
+    // 触发器标签与菜单项都含各栈名 → 文本多处出现，逐栈 find 断言
+    for (const key of ["nextjs", "aspnetcore", "springboot", "rails", "fastapi", "laravel", "go"]) {
+      expect(
+        menuItems().some((el) => el.textContent?.includes(key)) ||
+          badgeTrigger(wrapper).text().includes(key),
+      ).toBe(true);
+    }
     wrapper.unmount();
   });
 });

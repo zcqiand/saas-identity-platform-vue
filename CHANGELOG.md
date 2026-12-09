@@ -5,6 +5,22 @@
 
 ## [Unreleased]
 
+- refactor(1.C-4 切换器登录页收口·2026-12-09 人裁，镜像正典 saasp 1.A⑯ acb0443 /
+  saas-react e5637c8 同批)：
+  - **nextjs 即真默认**：`backend-config.ts` 增 `DEFAULT_BACKEND_KEY = "nextjs"`，
+    `getSelectedBackend()` 未选/无效 key（含跨构建遗留）浏览器档归一 nextjs，
+    SSR 档仍返 ""（env 同源语义不归一）；「env 默认（部署配置）」下拉项退役
+  - **切换器只放登录界面**：`app-shell.vue` footerExtras 挂载与 import 整撤
+    （内页授权面不露切换器）；登录页挂载不动；LoginPage 不可达文案去「env 默认」字样
+  - 下拉加宽 `w-56` → `w-80`（七栈长 URL 不折行）
+  - TDD：`tests/unit/backend-config.test.ts` 增「1.C-4 真默认 nextjs 归一」4 例
+    （jsdom 全仓档：SSR 用 `vi.stubGlobal` 双删模拟）；`tests/integration/login.test.ts`
+    2 条旧 env-默认契约测试翻转 + 增 app-shell/login 源文件挂载面断言合并例
+    （红证 L3 TS2305 缺导出在册 19:55:59 → 实现转绿；触碰两文件 20/20 绿先行验证）
+  - ARCHITECTURE.md 随批重制（2026-12-09 用户令：自动重制非清理）——mermaid 后端面/
+    模块表/时序图/env 表/端口段全量更新为七栈+真默认+仅登录页
+  - 兄弟仓同步清单：saas-angular / lab-react / lab-vue / lab-angular
+    （1.C-4 同批回放随推）；正典=saasp acb0443
 - refactor(计数卡第三批·2026-12-08 人裁)：AdminUsersListPage「用户列表 (N)」与
   MenuTreePage「菜单树 (N 项)」卡片级复述计数退役——页头 h1 已承载单标题
   （react 4e4b2ee 同批镜像）。

@@ -254,8 +254,8 @@ async function onSubmit(e: Event) {
         : apiErr.status === 401
           ? "用户名或密码错误"
           : apiErr.status === 0
-            ? // 显示实际请求目标（选择器可切，env 标签会误导）：未选择 = env 默认
-              `后端不可达（${getSelectedBackend() || `${apiMode}·env 默认`}）：${apiErr.message}`
+            ? // 显示实际请求目标（选择器可切）；1.C-4 后未选择归一显示真默认 nextjs
+              `后端不可达（${getSelectedBackend() || apiMode}）：${apiErr.message}`
             : apiErr.message;
     toast.error(msg);
   }
