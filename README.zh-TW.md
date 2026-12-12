@@ -1,6 +1,6 @@
 # SaaS 多租戶多應用身份平臺 · Vue 前端
 
-[简体中文](README.md) | 繁體中文 | [English](README.en.md) | [日本語](README.ja.md)
+[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [日本語](README.ja.md)
 
 SaaS 多租戶多應用身份平臺的 Vue 前端 —— Vite + Pinia + shadcn-vue，env 驅動單 URL（ADR-0014）。
 
