@@ -27,6 +27,7 @@ import BackendBadge from "../components/app/backend-badge.vue";
 import { useSessionsLogin } from "../api/endpoints/auth/auth";
 import { useOAuthAuthorize } from "../api/endpoints/oauth/oauth";
 import { toApiError } from "../api/http-client";
+import { buildSsoReturnUrl } from "../lib/sso-return-url";
 import { toast } from "vue-sonner";
 // 登录页绕过 AppShell（其内才有全局 <Toaster/>）——错误 toast 靠这里自挂
 // （2026-09-11 E2E 首跑抓到的三端同款缺口：缺 clientId / 错密码提示无声丢失）
@@ -120,10 +121,13 @@ onMounted(() => {
 onMounted(() => {
   if (!oauthReturn.value) return;
   try {
-    const target = new URL(oauthReturn.value.redirectUri);
-    target.searchParams.set("code", oauthReturn.value.code);
-    if (oauthReturn.value.state) target.searchParams.set("state", oauthReturn.value.state);
-    window.location.href = target.toString();
+    // 2026-12-13 人裁：回跳统一走 buildSsoReturnUrl——切换器选择以 ?backend=
+    // 随跳传给 RP（lab 侧接收端在 state 校验通过后落地）。正典镜像 saas-nextjs。
+    window.location.href = buildSsoReturnUrl(
+      oauthReturn.value.redirectUri,
+      oauthReturn.value.code,
+      oauthReturn.value.state,
+    );
   } catch (err) {
     console.error("[SSO/login] auto oauth redirect failed:", err);
   }
@@ -152,9 +156,7 @@ onMounted(async () => {
         state,
       },
     });
-    const target = new URL(redirectUri);
-    target.searchParams.set("code", res.data.code);
-    if (state) target.searchParams.set("state", state);
+    const target = buildSsoReturnUrl(redirectUri, res.data.code, state);
     window.location.href = target.toString();
   } catch (err) {
     console.error("[SSO/login] oauth authorize (logged-in user) failed:", err);
@@ -198,10 +200,11 @@ async function onSubmit(e: Event) {
     setTimeout(async () => {
       if (oauthReturn.value) {
         try {
-          const target = new URL(oauthReturn.value.redirectUri);
-          target.searchParams.set("code", oauthReturn.value.code);
-          if (oauthReturn.value.state) target.searchParams.set("state", oauthReturn.value.state);
-          window.location.href = target.toString();
+          window.location.href = buildSsoReturnUrl(
+            oauthReturn.value.redirectUri,
+            oauthReturn.value.code,
+            oauthReturn.value.state,
+          );
         } catch (err) {
           console.error("[SSO/login] oauth redirect build failed:", err);
           toast.error("OAuth 回跳 URL 构造失败");
@@ -226,9 +229,7 @@ async function onSubmit(e: Event) {
               state,
             },
           });
-          const target = new URL(redirectUri);
-          target.searchParams.set("code", authRes.data.code);
-          if (state) target.searchParams.set("state", state);
+          const target = buildSsoReturnUrl(redirectUri, authRes.data.code, state);
           window.location.href = target.toString();
         } catch (err) {
           console.error("[SSO/login] oauth authorize (after submit) failed:", err);

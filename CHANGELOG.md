@@ -2,8 +2,18 @@
 
 格式参照 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-
 ## [Unreleased]
+
+- feat(1.C-5 OAuth 回跳 backend 参数发送端·2026-12-13 人裁，正典镜像 saasp
+  buildSsoReturnUrl)：登录页四处 OAuth 回跳构造（auto-return onMounted / 已登录
+  跳板 authorize / onSubmit oauthReturn / onSubmit 跳板）统一收口
+  `src/lib/sso-return-url.ts` `buildSsoReturnUrl(redirectUri, code, state)`——
+  切换器选择随回跳以 `?backend=<key>` 传给 RP（lab 侧接收端在 state 校验通过后
+  落地自家选择）。TDD：`tests/integration/sso-return-url.test.ts` 3 例 +
+  `tests/integration/oauth-return-backend.dom.test.ts` 2 例（auto-return 路径
+  零网络接线钉，href Proxy/mountWithProviders 手法镜像 login.test.ts；红证 L4
+  在册）。兄弟仓同步清单：saas-react / saas-angular（发送端同形已随波）；
+  lab-react / lab-vue / lab-angular（接收端落地回放）。正典=saasp。
 
 - refactor(1.C-4 切换器登录页收口·2026-12-09 人裁，镜像正典 saasp 1.A⑯ acb0443 /
   saas-react e5637c8 同批)：

@@ -1,7 +1,8 @@
 {
-  "current_task": "切换器七栈 mirror debt 清偿收官：本仓 BACKENDS 三→七栈已落（2026-12-07 人裁批）；六前端仓全落",
+  "current_task": "1.C-5 发送端镜像收官（2026-12-13 人裁：OAuth 回跳带 backend 参数）",
   "done": [
-    "backend-config.ts 七栈扩容 + tests/unit/backend-config.test.ts 5 例 TDD（L4 红证 23:08 → 全量门 exit 0）；CHANGELOG 记档"
+    "backend-config.ts 七栈扩容 + tests/unit/backend-config.test.ts 5 例 TDD（L4 红证 23:08 → 全量门 exit 0）；CHANGELOG 记档",
+    "1.C-5 发送端镜像（2026-12-13 人裁，正典 saasp src/lib/sso-return-url.ts）：src/lib/sso-return-url.ts 新建（buildSsoReturnUrl 首点收口）；LoginPage.vue 四条回跳路径接线（自动回跳 onMounted/已登录跳板/onSubmit oauthReturn/onSubmit 跳板）；红证 L4 在 gate 输出在案 → phase --to green；tests/integration/sso-return-url.test.ts 3 例（:5203 URL 面）+ oauth-return-backend.dom.test 2 例（mountAt + wrapper.find——VTU mount 默认挂 detached div，document.body.querySelector 恒空）；全量门 L0-L5 exit 0（2026-12-13）"
   ],
   "next": [
     "push master；tag 部署待人裁（prod 切换器生效面）"
