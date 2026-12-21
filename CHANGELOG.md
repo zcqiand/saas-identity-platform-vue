@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+- docs(screenshots): **截图审核批①正式件入库（15 张，2026-12-21）**——按功能子项编号+序号命名（M00.F01.I01-01.png 形，同子项多图靠序号分），来源=saas-identity-platform-e2e ui-review 截图 tour 分发（teardown copyShotsToRepos，白名单=manifest 桩）；再生=跑 e2e 仓截图 tour。书/课件天然素材。
+
 - feat(1.C-5 OAuth 回跳 backend 参数发送端·2026-12-13 人裁，正典镜像 saasp
   buildSsoReturnUrl)：登录页四处 OAuth 回跳构造（auto-return onMounted / 已登录
   跳板 authorize / onSubmit oauthReturn / onSubmit 跳板）统一收口
