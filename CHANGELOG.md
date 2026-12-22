@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+- fix(test): user-list「编辑成员」集成测试自清理——编辑后把 alice 邮箱改回种子值
+  alice@acme.io（2026-12-22）。红证据=saasp 门串行序中后跑的后端栈门吃残留假红
+  （django /me 断言 alice@acme.io 实得 alice2@acme.io，重灌 saas_test 后复跑翻绿
+  钉死残因）；本测试只改不还原是污染源。mobile 13800000000 清不掉属契约绑定
+  良性残留（页面语义 mobile 空串→undefined=不变更；无断言依赖，前端门入口
+  global-setup 重灌自清）。修后全门 L0-L5 exit 0。
+  兄弟仓同步清单：saas-identity-platform-react（同形测试同批回放）。
+
 - docs(screenshots): **截图审核批①正式件入库（15 张，2026-12-21）**——按功能子项编号+序号命名（M00.F01.I01-01.png 形，同子项多图靠序号分），来源=saas-identity-platform-e2e ui-review 截图 tour 分发（teardown copyShotsToRepos，白名单=manifest 桩）；再生=跑 e2e 仓截图 tour。书/课件天然素材。
 
 - feat(1.C-5 OAuth 回跳 backend 参数发送端·2026-12-13 人裁，正典镜像 saasp

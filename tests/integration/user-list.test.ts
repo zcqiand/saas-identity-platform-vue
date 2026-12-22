@@ -423,6 +423,26 @@ describe("成员管理页（tenant-scoped 用户列表，真链路）", () => {
       },
       { timeout: 20_000, interval: 250 },
     );
+    // 自清理：邮箱改回种子值还原共享 saas_test（2026-12-22 实付：本测试只改不还原，
+    // 跑在其后的后端栈门 L4 吃脏数据——django /me 断言 alice@acme.io 假红）
+    const restoredRow = rowByText("alice");
+    [...restoredRow.querySelectorAll("button")]
+      .find((b) => b.textContent?.trim() === "编辑")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await vi.waitFor(() => expect(document.getElementById("crud-field-email")).toBeTruthy(), {
+      timeout: 20_000,
+      interval: 250,
+    });
+    // mobile 清不掉（页面语义 mobile 空串→undefined=不变更，react 镜像同注记），
+    // 13800000000 残留属契约绑定良性残留（无断言依赖；前端门入口 global-setup 重灌自清）
+    setInput("crud-field-email", "alice@acme.io");
+    clickButton("保存");
+    await vi.waitFor(
+      () => {
+        expect(rowByText("alice").textContent).toContain("alice@acme.io");
+      },
+      { timeout: 20_000, interval: 250 },
+    );
   });
 
   // 批 13 两态收敛：行内停用落 disabled（不再落 suspended=暂停），徽章显示 停用
