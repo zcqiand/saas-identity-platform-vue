@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- chore(gen-shared): marker 刷至 shared 47ad8c1（2026-12-22 CT SSOT §3 staleness 零 diff 收账批）——invitations 死模型清理镜像已随 0aa9bf7 回放波在库，gen 复跑生成物零 diff，仅补 marker 同步账。本仓门 2026-12-22 fix3 轮 rc=0（树字节不变）。
 - fix(test): user-list「编辑成员」集成测试自清理——编辑后把 alice 邮箱改回种子值
   alice@acme.io（2026-12-22）。红证据=saasp 门串行序中后跑的后端栈门吃残留假红
   （django /me 断言 alice@acme.io 实得 alice2@acme.io，重灌 saas_test 后复跑翻绿
