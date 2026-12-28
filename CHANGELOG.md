@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+- chore(tree): **M00.F02.I06/I07 树行翻废弃（2026-12-08 人裁① invitations 链全家族退役的树面收口，2026-12-28 批 C 挂账清偿）**——人批 tree-change 提案（废弃类人裁，令牌单笔 Edit 翻行），代码面零 invitations 残留（全仓扫描在案）。门 L5 exit 0（72 条引用完整）。兄弟仓同步：邀请链树面收口 12 仓满格收官（miniprogram/angular/react/flutter 先行批 + 本批 8 仓）。
+- chore(gen-shared): marker 刷至 shared ff07347（2026-12-28 CT SSOT §3 staleness 收账）——本批 shared i18n 种子 B 案推进的机械连带，gen 复跑生成物零 diff，仅补 marker 同步账。
+- fix(login): **登录页语言切换器移到登录按钮下方（2026-12-27 用户令「切换语言要放到登录按钮下面」）**——`src/pages/LoginPage.vue` 删除 `CardHeader` 右侧 `w-36 shrink-0` 列（标题/说明恢复全宽），切换器移到 `</form>` 之后、演示账号分隔区之前（`mt-4` 包裹）；切换器本体 `w-full` 与登录按钮同宽，布局不变形。登录 i18n 测试零改动。兄弟仓同步清单：saas-nextjs/react/angular/flutter/swift、lab-swift 同批回放。
+- feat(i18n): **六语登录镜像波（2026-12-26，TDD red-first，全门 L0-L5 exit 0）**——同批用户需求「saas+lab 案例仓增加英/日/简/繁/德/西六语，登录时选语言并确保界面不变形」（方案 A：Phase 1 只译 UI chrome，数据库/测试数据/后端契约零改动，CT 无需同步；Phase 2 参考数据 code→label 映射挂账）。实现：零依赖 i18n 内核 `src/i18n/{messages,index,use-i18n}.ts`（zh-CN 默认 + zh-TW/en/ja/de/es；原生语言名；zh-CN 键集类型基；`saas.locale` localStorage + `saas_locale` cookie 回退 + `<html lang>`；`t()` 占位符替换与 zh-CN 回退）+ `src/components/app/language-switcher.vue`（登录页挂载六语选择器）；LoginPage 文案全量 t() 化，标题/说明/状态 `break-words`，切换器 `min-w-0`+`truncate` 防长德语/西语撑破布局；BackendBadge 菜单标签本地化；登录页读 `?locale=` 合法即落地；`buildSsoReturnUrl` 仅非默认语言追加 `?locale=<code>`（默认 zh-CN 保持既有 URL 形状，backend 参数不变）。测试：`tests/unit/i18n.test.ts` 7 例 + `tests/integration/login-i18n.test.ts` 6 例 + `tests/integration/sso-return-url.test.ts` locale 随行 1 例；phase lock 合规（L4 红证 → 出红区 → 实现 → 全门 L0-L5 exit 0）。兄弟仓同步清单：saas-nextjs 试点先行；saas-react / saas-angular 本轮同批收官；跨仓共享 i18n SSOT 升格 shared 需人批；Phase 2 参考数据翻译挂账。
 - chore(gen-shared): marker 刷至 shared 47ad8c1（2026-12-22 CT SSOT §3 staleness 零 diff 收账批）——invitations 死模型清理镜像已随 0aa9bf7 回放波在库，gen 复跑生成物零 diff，仅补 marker 同步账。本仓门 2026-12-22 fix3 轮 rc=0（树字节不变）。
 - fix(test): user-list「编辑成员」集成测试自清理——编辑后把 alice 邮箱改回种子值
   alice@acme.io（2026-12-22）。红证据=saasp 门串行序中后跑的后端栈门吃残留假红
