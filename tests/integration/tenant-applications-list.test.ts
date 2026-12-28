@@ -45,15 +45,15 @@ const authHeaders = (): Record<string, string> => ({
   Authorization: `Bearer ${testToken()}`,
 });
 
-/** 防御性清扫：erp 订阅残留先删（本文件首轮 POST 失败重跑时防 409）。 */
-async function purgeErpSubscription(): Promise<void> {
+/** 防御性清扫：saas-console 订阅残留先删（本文件首轮 POST 失败重跑时防 409）。 */
+async function purgeSaasConsoleSubscription(): Promise<void> {
   try {
     const res = await axios.get<{ items: Array<{ clientId: string }> }>(APPS_PATH, {
       headers: authHeaders(),
     });
     for (const row of res.data.items) {
-      if (row.clientId === "erp") {
-        await axios.delete(`${APPS_PATH}/erp`, { headers: authHeaders() });
+      if (row.clientId === "saas-console") {
+        await axios.delete(`${APPS_PATH}/saas-console`, { headers: authHeaders() });
       }
     }
   } catch (e) {
@@ -97,8 +97,8 @@ async function waitRows(wrapper: ReturnType<typeof mount>, min = 1) {
 }
 
 describe("M00.F05 租户应用", () => {
-  it("订阅应用：弹窗标签 客户端 ID，真 POST 落库后 erp 订阅行出现（appName 解析）", async () => {
-    await purgeErpSubscription();
+  it("订阅应用：弹窗标签 客户端 ID，真 POST 落库后 saas-console 订阅行出现（appName 解析；2026-12-28 人裁 erp/crm 剔除后唯一可订阅目标）", async () => {
+    await purgeSaasConsoleSubscription();
     const wrapper = await mountPage();
     await wrapper.find('[data-fn="M00.F05.I02"]').trigger("click");
     await vi.waitFor(
@@ -112,7 +112,7 @@ describe("M00.F05 租户应用", () => {
     expect(dlg.textContent).not.toContain("Client ID");
     const clientInput = dlg.querySelector<HTMLInputElement>("#crud-field-clientId");
     expect(clientInput).toBeTruthy();
-    clientInput!.value = "erp";
+    clientInput!.value = "saas-console";
     clientInput!.dispatchEvent(new Event("input", { bubbles: true }));
     await vi.waitFor(
       () => {
@@ -123,10 +123,10 @@ describe("M00.F05 租户应用", () => {
       { timeout: 10_000, interval: 250 },
     );
     (dlg.querySelector('button[data-fn="crud.submit"]') as HTMLButtonElement).click();
-    // 真 POST 落库 + refetch：erp 订阅行出现（appName 解析自 adminClients）
+    // 真 POST 落库 + refetch：saas-console 订阅行出现（appName 解析自 adminClients）
     await vi.waitFor(
       () => {
-        const hit = rows(wrapper).find((r) => r.text().includes("企业资源计划系统"));
+        const hit = rows(wrapper).find((r) => r.text().includes("SaaS 控制台"));
         expect(hit).toBeTruthy();
       },
       { timeout: 20_000, interval: 500 },
@@ -165,14 +165,15 @@ describe("M00.F05 租户应用", () => {
   // 2026-11-04 人工测试反馈：取消订阅确认标题用应用名称（不再裸 clientId）
   // 确认弹窗走 ConfirmDialog（reka AlertDialogContent）→ role="alertdialog"
   // （CrudDialog 的 DialogContent 才是 role="dialog"，订阅用例查的是它）
-  it("取消订阅确认弹窗标题显示应用名称「企业资源计划系统」", async () => {
+  it("取消订阅确认弹窗标题显示应用名称「SaaS 控制台」", async () => {
     const wrapper = await mountPage();
     await waitRows(wrapper);
-    // 按内容寻址 ERP 行再点它自己的取消订阅按钮（首行是种子 lab-management——
-    // list 无 ORDER BY，按位置取首行会随物理序漂移，两连红实锤后改内容锚）
-    const erpRow = rows(wrapper).find((r) => r.text().includes("企业资源计划系统"));
-    expect(erpRow, "erp 订阅行在列").toBeTruthy();
-    await erpRow!.find('[data-fn="M00.F05.I04"]').trigger("click");
+    // 按内容寻址 saas-console 行（上条订阅用例留下的订阅）再点它自己的取消订阅
+    // 按钮（首行是种子 lab-management——list 无 ORDER BY，按位置取首行会随
+    // 物理序漂移，两连红实锤后改内容锚）
+    const scRow = rows(wrapper).find((r) => r.text().includes("SaaS 控制台"));
+    expect(scRow, "saas-console 订阅行在列").toBeTruthy();
+    await scRow!.find('[data-fn="M00.F05.I04"]').trigger("click");
     await vi.waitFor(
       () => {
         expect(document.querySelector('[role="alertdialog"]')).toBeTruthy();
@@ -180,7 +181,7 @@ describe("M00.F05 租户应用", () => {
       { timeout: 10_000, interval: 250 },
     );
     const dlg = document.querySelector('[role="alertdialog"]')!;
-    expect(dlg.textContent).toContain("取消订阅「企业资源计划系统」");
+    expect(dlg.textContent).toContain("取消订阅「SaaS 控制台」");
   }, 30_000);
 
   // 镜像 nextjs e4ff544（2026-12-06 人裁）：页面单标题——租户上下文复述副标题退役

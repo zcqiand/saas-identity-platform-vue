@@ -1,8 +1,9 @@
 // M04.F04 — 菜单树（应用下）
 // REQ-2026-038 vue 回放 T5：镜像 saas-react tests/integration/menu-tree.test.tsx
-// （真链路直连 nextjs :5101，断言锚 seeds/sys_menu.json——lab-management 28 项 /
-// erp 7 项 / crm 7 项，按 parentId 构树；批22/24：类型列 分组/页面/操作、
-// 父菜单下拉树形文案全角缩进、应用切换器走 selection store）。
+// （真链路直连 nextjs :5101，断言锚 seeds/sys_menu.json——lab-management 28 项
+// 唯一有菜单应用（2026-12-28 人裁 erp/crm 剔除），saas-console 0 项作空态锚，
+// 按 parentId 构树；批22/24：类型列 分组/页面/操作、父菜单下拉树形文案全角缩进、
+// 应用切换器走 selection store）。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -81,48 +82,39 @@ describe("M04.F04 菜单树", () => {
     expect(wrapper.find('[data-testid="app-selector-trigger"]').exists()).toBe(true);
   });
 
-  it("切到 erp 后渲染 7 项菜单", async () => {
-    const erp = SEED.apps.find((a) => a.clientId === "erp")!;
+  // 2026-12-28 人裁 erp/crm 剔除：种子仅剩 lab-management（28 项菜单）与
+  // saas-console（0 项）两应用——切应用用例改锚 saas-console 空态。
+  it("切到 saas-console（无菜单应用）渲染暂无菜单空态", async () => {
+    const sc = SEED.apps.find((a) => a.clientId === "saas-console")!;
     localStorage.setItem(
       "saas.selected.app",
-      JSON.stringify({ id: erp.clientId, name: erp.clientName }),
+      JSON.stringify({ id: sc.clientId, name: sc.clientName }),
     );
     const wrapper = await mountPage();
-    await waitRows(wrapper, menusByAppCode("erp").length);
-    expect(wrapper.text()).toContain("企业资源计划系统");
-    const rowText = rows(wrapper)
-      .map((r) => r.text())
-      .join("|");
-    expect(rowText).toMatch(/采购管理/);
-    expect(rowText).toMatch(/系统设置/);
-  });
-
-  it("切到 crm 后渲染 7 项菜单", async () => {
-    const crm = SEED.apps.find((a) => a.clientId === "crm")!;
-    localStorage.setItem(
-      "saas.selected.app",
-      JSON.stringify({ id: crm.clientId, name: crm.clientName }),
+    await vi.waitFor(
+      () => {
+        expect(wrapper.text()).toContain("暂无菜单");
+        expect(rows(wrapper).length).toBe(0);
+      },
+      { timeout: 20_000, interval: 250 },
     );
-    const wrapper = await mountPage();
-    await waitRows(wrapper, menusByAppCode("crm").length);
-    expect(wrapper.text()).toContain("客户关系管理系统");
-    const rowText = rows(wrapper)
-      .map((r) => r.text())
-      .join("|");
-    expect(rowText).toMatch(/客户管理/);
-    expect(rowText).toMatch(/销售线索/);
-    expect(rowText).toMatch(/商机管理/);
-    expect(rowText).toMatch(/销售报表/);
+    expect(wrapper.text()).toContain("SaaS 控制台");
   });
 
   it("reload 后从 localStorage 还原选中应用", async () => {
-    const crm = SEED.apps.find((a) => a.clientId === "crm")!;
+    const sc = SEED.apps.find((a) => a.clientId === "saas-console")!;
     localStorage.setItem(
       "saas.selected.app",
-      JSON.stringify({ id: crm.clientId, name: crm.clientName }),
+      JSON.stringify({ id: sc.clientId, name: sc.clientName }),
     );
     const wrapper = await mountPage();
-    await waitRows(wrapper, menusByAppCode("crm").length);
+    await vi.waitFor(
+      () => {
+        expect(wrapper.text()).toContain("暂无菜单");
+        expect(rows(wrapper).length).toBe(0);
+      },
+      { timeout: 20_000, interval: 250 },
+    );
   });
 
   it("菜单行挂 data-fn=M04.F04.I05 删除按钮（每个菜单 1 个）", async () => {

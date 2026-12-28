@@ -69,7 +69,7 @@ async function openDialog(wrapper: ReturnType<typeof mount>, triggerSel: string)
 }
 
 describe("M04.F01 应用维护（平台 admin）", () => {
-  it("渲染种子四应用行（lab-management/erp/crm/saas-console）", async () => {
+  it("渲染种子两应用行（lab-management/saas-console；2026-12-28 人裁 erp/crm 剔除）", async () => {
     const wrapper = await mountPage();
     await waitRows(wrapper);
     for (const app of SEED.apps) {

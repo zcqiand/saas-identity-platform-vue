@@ -239,19 +239,24 @@ describe("M00.F04 角色菜单授权", () => {
     expect(parentIdx).toBeLessThan(childIdx);
   }, 30_000);
 
-  // 镜像 nextjs 批 20：头部应用切换器选中项即数据源——localStorage 预置 erp
-  it("跟随头部应用切换器：选中 ERP 时显示 ERP 菜单", async () => {
+  // 镜像 nextjs 批 20：头部应用切换器选中项即数据源——2026-12-28 人裁 erp/crm
+  // 剔除后切应用用例改锚 saas-console（种子无菜单）空态。
+  it("跟随头部应用切换器：选中 saas-console 时渲染空态且不含 lab 菜单行", async () => {
     localStorage.setItem(
       "saas.selected.app",
-      JSON.stringify({ id: "erp", name: "企业资源计划系统" }),
+      JSON.stringify({ id: "saas-console", name: "SaaS 控制台" }),
     );
     try {
       const wrapper = await mountGrant();
-      await waitRows(wrapper, menusByAppCode("erp").length);
-      const labOnly = menusByAppCode("lab-management").find(
-        (m) => !menusByAppCode("erp").some((e) => e.id === m.id),
-      )!;
-      expect(wrapper.text()).not.toContain(labOnly.title);
+      await vi.waitFor(
+        () => {
+          expect(wrapper.text()).toContain("该应用暂无菜单");
+          expect(grantRows(wrapper).length).toBe(0);
+        },
+        { timeout: 20_000, interval: 250 },
+      );
+      const labFirst = menusByAppCode("lab-management")[0]!;
+      expect(wrapper.text()).not.toContain(labFirst.title);
     } finally {
       localStorage.clear();
     }
@@ -364,27 +369,32 @@ describe("M00.F04 角色菜单授权", () => {
   }, 30_000);
 
   it("勾选未授权菜单后保存：真 PUT 落库（读回验证，TEST- 行承载）", async () => {
-    // 目标：erp 下一个不在预灌授权集里的菜单——localStorage 预置 erp 后行即 erp 菜单
+    // 2026-12-28 人裁 erp/crm 剔除后「预灌授权外的 erp 菜单」不复存在——改 lab
+    // 页面部分授权：TEST- 角色重灌 seedGrant 去掉一个 lab 菜单，勾回该项即
+    // 未授权菜单勾选→保存路径（默认应用 lab-management，无需切应用）。
     const grant = seedGrant();
-    const target = menusByAppCode("erp").find((m) => !grant.includes(m.id));
-    expect(target).toBeTruthy();
-    localStorage.setItem(
-      "saas.selected.app",
-      JSON.stringify({ id: "erp", name: "企业资源计划系统" }),
+    const labMenus = menusByAppCode("lab-management");
+    const target = labMenus.find((m) => grant.includes(m.id))!;
+    const partial = grant.filter((id) => id !== target.id);
+    expect(partial.length).toBe(grant.length - 1);
+    await axios.put(
+      `${ROLES_PATH}/${testRoleId}/menus`,
+      { menuIds: partial },
+      { headers: authHeaders(), params: { clientId: "" } },
     );
     const wrapper = await mountGrant();
-    await waitRows(wrapper, menusByAppCode("erp").length);
+    await waitRows(wrapper, labMenus.length);
     await vi.waitFor(
       () => {
-        expect(saveBtn(wrapper).text()).toBe(`保存 (${grant.length})`);
+        expect(saveBtn(wrapper).text()).toBe(`保存 (${partial.length})`);
       },
       { timeout: 20_000, interval: 250 },
     );
-    const row = grantRows(wrapper).find((r) => r.attributes("data-menu-id") === target!.id)!;
+    const row = grantRows(wrapper).find((r) => r.attributes("data-menu-id") === target.id)!;
     expect(row).toBeTruthy();
     await row.find('input[type="checkbox"]').setValue(true);
     await vi.waitFor(() => {
-      expect(saveBtn(wrapper).text()).toBe(`保存 (${grant.length + 1})`);
+      expect(saveBtn(wrapper).text()).toBe(`保存 (${partial.length + 1})`);
     });
     await saveBtn(wrapper).trigger("click");
     // 真 PUT 后读回：授权集含目标菜单（轮询窗口给足）
@@ -394,8 +404,8 @@ describe("M00.F04 角色菜单授权", () => {
           headers: authHeaders(),
           params: { clientId: "" },
         });
-        expect(res.data.menuIds).toContain(target!.id);
-        expect(res.data.menuIds.length).toBe(grant.length + 1);
+        expect(res.data.menuIds).toContain(target.id);
+        expect(res.data.menuIds.length).toBe(partial.length + 1);
       },
       { timeout: 45_000, interval: 1000 },
     );
