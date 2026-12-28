@@ -44,8 +44,8 @@
 | 详情 | `GET .../users/{u}` | **M00.F02.I03** |
 | 更新 | `PATCH .../users/{u}` | **M00.F02.I04** |
 | 删除 | `DELETE .../users/{u}` | **M00.F02.I05** |
-| 邀请用户 | `POST /tenants/{t}/invitations` | **M00.F02.I06** |
-| 接受邀请 | `POST /invitations/{token}/accept` | **M00.F02.I07** |
+| ~~邀请用户~~ | `POST /tenants/{t}/invitations` | ~~**M00.F02.I06**~~ 已废弃（2026-12-08 人裁①：invitations 链全家族退役） |
+| ~~接受邀请~~ | `POST /invitations/{token}/accept` | ~~**M00.F02.I07**~~ 已废弃（依赖 I06 邀请链，宿主退役后不可实现） |
 | 状态切换 | `PATCH .../users/{u}/status` | **M00.F02.I08** |
 | 分配角色 | `PUT .../users/{u}/roles` | **M01.F02.I01** |
 
