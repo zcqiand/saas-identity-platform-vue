@@ -1,19 +1,28 @@
 {
-  "current_task": "1.C-5 发送端镜像收官（2026-12-13 人裁：OAuth 回跳带 backend 参数）",
+  "current_task": "六语登录镜像波（2026-12-26）：按用户需求在 saas+lab 案例仓增加英/日/简/繁/德/西六语，登录页选语言、持久化、SSO locale 随行，且保持界面不变形",
   "done": [
-    "backend-config.ts 七栈扩容 + tests/unit/backend-config.test.ts 5 例 TDD（L4 红证 23:08 → 全量门 exit 0）；CHANGELOG 记档",
-    "1.C-5 发送端镜像（2026-12-13 人裁，正典 saasp src/lib/sso-return-url.ts）：src/lib/sso-return-url.ts 新建（buildSsoReturnUrl 首点收口）；LoginPage.vue 四条回跳路径接线（自动回跳 onMounted/已登录跳板/onSubmit oauthReturn/onSubmit 跳板）；红证 L4 在 gate 输出在案 → phase --to green；tests/integration/sso-return-url.test.ts 3 例（:5203 URL 面）+ oauth-return-backend.dom.test 2 例（mountAt + wrapper.find——VTU mount 默认挂 detached div，document.body.querySelector 恒空）；全量门 L0-L5 exit 0（2026-12-13）"
+    "零依赖 i18n 内核 src/i18n/{messages,index,use-i18n}.ts（zh-CN 默认 + zh-TW/en/ja/de/es；saas.locale localStorage + saas_locale cookie 回退 + <html lang>；zh-CN 键集类型基 + 占位符替换与回退）",
+    "LoginPage 文案全量 t() 化 + 登录页挂载 LanguageSwitcher；BackendBadge 菜单标签本地化；标题/说明/状态 break-words、切换器 min-w-0+truncate 防长德语/西语撑破布局",
+    "SSO locale 接线：登录页读 ?locale= 合法即落地；buildSsoReturnUrl 仅非默认语言追加 ?locale=<code>（默认 zh-CN URL 形状不变，backend 参数保留）",
+    "TDD：tests/unit/i18n.test.ts 7 例 + tests/integration/login-i18n.test.ts 6 例 + tests/integration/sso-return-url.test.ts locale 随行 1 例；phase lock 合规（L4 红证 → 出红区 → 实现）；全量门 L0-L5 exit 0（2026-12-26）",
+    "CHANGELOG [Unreleased] 增记六语登录镜像波 + 兄弟仓同步清单（saas-nextjs 试点；saas-react/angular、lab-react/vue/angular 本轮同批回归）"
   ],
   "next": [
-    "push master；tag 部署待人裁（prod 切换器生效面）"
+    "剩余仓（移动栈等）同需求另批；提交/推送待人裁",
+    "跨仓共享 i18n SSOT 升格 shared 需人批（禁消费仓单方面修改 shared 契约）",
+    "Phase 2 参考数据 code→label 翻译（方案 A 后置；Phase 1 不改 DB/种子/契约，CT 无需同步）"
   ],
-  "open_questions": [],
+  "open_questions": [
+    "六仓 i18n 内核为同构复制（各仓零依赖），是否升格为 shared 生成物需人裁"
+  ],
   "dont": [
     "select.vue 空值项：reka-ui 禁 SelectItem value 为空串，顶级占位走组件内哨兵映射（EMPTY_SENTINEL）",
     "ConfirmDialog 是 AlertDialogContent（role=alertdialog），CrudDialog 才是 role=dialog，测试选择器别混",
     "L5 悬空引用修后须等 trace.json 30 分钟新鲜窗过期（gate L4 不刷 trace，L5 复用 30min 内 trace）",
     "真链路测试与同家族其他仓的 gate 共享 :5101 与 saas_test，并行 gate 互撞（TRUNCATE 中腰截断导致 20 秒假红与行数翻倍），家族内错峰跑",
-    "vue 页 grant 未落地时整页 PageLoading 挡交互——react 式 axios 在途门不可复用；驱动 query 重到达走 invalidateQueries + isFetching 归零锚（vue-component-test-recipes 记忆条）"
+    "vue 页 grant 未落地时整页 PageLoading 挡交互——react 式 axios 在途门不可复用；驱动 query 重到达走 invalidateQueries + isFetching 归零锚（vue-component-test-recipes 记忆条）",
+    "i18n 默认语言不追加 ?locale=，保持既有 URL 形状；?locale= 非法值忽略不 throw",
+    "Phase 1 只译 UI chrome，禁把测试/演示数据或后端契约字面量硬翻"
   ],
   "active_branch": "master"
 }
