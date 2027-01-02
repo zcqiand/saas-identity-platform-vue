@@ -8,7 +8,6 @@
     "CHANGELOG [Unreleased] 增记六语登录镜像波 + 兄弟仓同步清单（saas-nextjs 试点；saas-react/angular、lab-react/vue/angular 本轮同批回归）"
   ],
   "next": [
-    "剩余仓（移动栈等）同需求另批；提交/推送待人裁",
     "跨仓共享 i18n SSOT 升格 shared 需人批（禁消费仓单方面修改 shared 契约）",
     "Phase 2 参考数据 code→label 翻译（方案 A 后置；Phase 1 不改 DB/种子/契约，CT 无需同步）"
   ],
