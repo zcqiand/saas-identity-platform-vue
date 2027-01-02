@@ -9,6 +9,7 @@
 // backend 取调用时切换器实时值（getSelectedBackend()）：客户端恒有值（真默认
 // nextjs 归一）；SSR 返回 "" → 省略键，RP 保持现状。
 import { getSelectedBackend } from "../api/backend-config";
+import { DEFAULT_LOCALE, getLocale } from "../i18n";
 
 export function buildSsoReturnUrl(redirectUri: string, code: string, state: string): string {
   const target = new URL(redirectUri);
@@ -16,5 +17,7 @@ export function buildSsoReturnUrl(redirectUri: string, code: string, state: stri
   if (state) target.searchParams.set("state", state);
   const backend = getSelectedBackend();
   if (backend) target.searchParams.set("backend", backend);
+  const locale = getLocale();
+  if (locale !== DEFAULT_LOCALE) target.searchParams.set("locale", locale);
   return target.toString();
 }

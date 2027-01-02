@@ -26,10 +26,12 @@ import {
   resolveSelectedBackendUrl,
   setSelectedBackend,
 } from "../../api/backend-config";
+import { useI18n } from "../../i18n/use-i18n";
 
 const props = withDefaults(defineProps<{ variant?: "sidebar" | "plain" }>(), {
   variant: "sidebar",
 });
+const { t } = useI18n();
 
 const selected = ref(getSelectedBackend());
 const currentLabel = computed(
@@ -64,7 +66,7 @@ function pick(key: string) {
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
         <DropdownMenuContent align="start" :side-offset="4" class="w-80">
-          <DropdownMenuLabel>切换后端</DropdownMenuLabel>
+          <DropdownMenuLabel>{{ t("backend.switch") }}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             v-for="b in SELECTABLE_BACKENDS"

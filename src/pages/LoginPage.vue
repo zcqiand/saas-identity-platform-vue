@@ -24,6 +24,9 @@ import Label from "../components/ui/label.vue";
 import { useTenantStore } from "../state/tenant-store";
 import { getApiMode, getSelectedBackend } from "../api/backend-config";
 import BackendBadge from "../components/app/backend-badge.vue";
+import LanguageSwitcher from "../components/app/language-switcher.vue";
+import { isLocale } from "../i18n";
+import { useI18n } from "../i18n/use-i18n";
 import { useSessionsLogin } from "../api/endpoints/auth/auth";
 import { useOAuthAuthorize } from "../api/endpoints/oauth/oauth";
 import { toApiError } from "../api/http-client";
@@ -43,6 +46,7 @@ const DEMO_ACCOUNTS = [
 const username = ref("");
 const password = ref("");
 const router = useRouter();
+const { t, setLocale } = useI18n();
 const tenantStore = useTenantStore();
 const apiMode = getApiMode();
 const loginMut = useSessionsLogin();
@@ -104,6 +108,8 @@ const oauthReturn = ref<{
 // 用 window.location.search 直接读，不依赖路由的 query 时序。
 onMounted(() => {
   const sp = new URLSearchParams(window.location.search);
+  const fromUrl = sp.get("locale");
+  if (isLocale(fromUrl)) setLocale(fromUrl);
   const oauthCode = sp.get("code");
   const oauthRedirect = sp.get("redirect_uri");
   if (oauthCode && oauthRedirect) {
@@ -167,7 +173,7 @@ onMounted(async () => {
 async function onSubmit(e: Event) {
   e.preventDefault();
   if (!loginClientId.value) {
-    toast.error("缺少 clientId：请通过 OAuth 跳转访问，或配置 VITE_LOGIN_CLIENT_ID");
+    toast.error(t("login.error.missingClientId"));
     return;
   }
   try {
@@ -180,7 +186,7 @@ async function onSubmit(e: Event) {
     });
     const { accessToken, refreshToken } = res.data;
     if (!accessToken || !refreshToken) {
-      toast.error("登录响应缺少 token，请联系管理员");
+      toast.error(t("login.error.missingToken"));
       return;
     }
     const userId = res.data.user?.id ?? "";
@@ -207,7 +213,7 @@ async function onSubmit(e: Event) {
           );
         } catch (err) {
           console.error("[SSO/login] oauth redirect build failed:", err);
-          toast.error("OAuth 回跳 URL 构造失败");
+          toast.error(t("login.error.oauthReturnUrl"));
         }
         return;
       }
@@ -246,17 +252,24 @@ async function onSubmit(e: Event) {
     if (apiErr.status === 423 && apiErr.body?.lockedUntil) {
       lockoutUntil.value = new Date(apiErr.body.lockedUntil);
       startLockoutTicker();
-      toast.error(`账号已被锁定，请 ${lockoutRemaining.value ?? "15 分钟"} 后再试`);
+      toast.error(
+        t("login.error.lockedUntil", {
+          remaining: lockoutRemaining.value ?? t("login.lockoutDefault"),
+        }),
+      );
       return;
     }
     const msg =
       apiErr.status === 423
-        ? "账号已被锁定，请 15 分钟后再试"
+        ? t("login.error.locked")
         : apiErr.status === 401
-          ? "用户名或密码错误"
+          ? t("login.error.invalidCredentials")
           : apiErr.status === 0
             ? // 显示实际请求目标（选择器可切）；1.C-4 后未选择归一显示真默认 nextjs
-              `后端不可达（${getSelectedBackend() || apiMode}）：${apiErr.message}`
+              t("login.error.backendUnreachable", {
+                target: getSelectedBackend() || apiMode,
+                message: apiErr.message,
+              })
             : apiErr.message;
     toast.error(msg);
   }
@@ -270,13 +283,15 @@ async function onSubmit(e: Event) {
     <Toaster />
     <Card class="w-full max-w-md shadow-lg">
       <CardHeader class="space-y-2">
-        <CardTitle class="text-lg">SaaS 多租户多应用身份平台</CardTitle>
-        <CardDescription>使用账号密码登录管理控制台</CardDescription>
+        <CardTitle class="text-lg break-words">{{ t("login.title") }}</CardTitle>
+        <CardDescription class="break-words">
+          {{ t("login.description.default") }}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form class="space-y-4" @submit="onSubmit">
           <div class="space-y-2">
-            <Label for="username">用户名</Label>
+            <Label for="username">{{ t("login.username") }}</Label>
             <Input
               id="username"
               v-model="username"
@@ -286,12 +301,12 @@ async function onSubmit(e: Event) {
             />
           </div>
           <div class="space-y-2">
-            <Label for="password">密码</Label>
+            <Label for="password">{{ t("login.password") }}</Label>
             <Input
               id="password"
               type="password"
               v-model="password"
-              placeholder="请输入密码"
+              :placeholder="t('login.passwordPlaceholder')"
               required
               autocomplete="current-password"
             />
@@ -300,11 +315,10 @@ async function onSubmit(e: Event) {
           <div
             v-if="lockoutRemaining"
             data-testid="lockout-countdown"
-            class="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700"
+            class="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 break-words"
             role="alert"
           >
-            账号已锁定，剩余
-            <span class="font-mono font-semibold">{{ lockoutRemaining }}</span> 后可重试
+            {{ t("login.lockoutCountdown", { remaining: lockoutRemaining }) }}
           </div>
           <Button
             type="submit"
@@ -312,22 +326,27 @@ async function onSubmit(e: Event) {
             :disabled="loginMut.isPending.value || lockoutRemaining !== null"
             data-fn="M01.F04.I03"
           >
-            {{ loginMut.isPending.value ? "登录中…" : "登录" }}
+            {{ loginMut.isPending.value ? t("login.submitting") : t("login.submit") }}
           </Button>
         </form>
 
+        <!-- 2026-12-27 人裁：登录页选语言（六语，默认 zh-CN）移到登录按钮下方 -->
+        <div class="mt-4">
+          <LanguageSwitcher />
+        </div>
+
         <div class="mt-6 pt-4 border-t space-y-4">
           <div class="rounded-md bg-amber-50 border border-amber-200 p-3 text-xs space-y-2">
-            <p class="font-medium text-amber-900">🔐 演示账号</p>
+            <p class="font-medium text-amber-900 break-words">{{ t("login.demoTitle") }}</p>
             <ul class="space-y-1 text-amber-800">
               <li class="flex items-center gap-2">
-                <span class="shrink-0">账号</span>
+                <span class="shrink-0">{{ t("login.demoAccount") }}</span>
                 <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200"
                   >alice</code
                 >
               </li>
               <li class="flex items-center gap-2">
-                <span class="shrink-0">密码</span>
+                <span class="shrink-0">{{ t("login.demoPassword") }}</span>
                 <code class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200"
                   >dev123456</code
                 >
@@ -338,7 +357,7 @@ async function onSubmit(e: Event) {
           <!-- 2026-09-12：静态 env 标签 → BackendBadge 切换器（dev 诊断，
                选择持久化 localStorage，下一个请求即生效，含登录 POST 本身） -->
           <div class="space-y-1">
-            <p class="text-xs text-slate-400">后端模式（切换后下一个请求即生效）</p>
+            <p class="text-xs text-slate-400 break-words">{{ t("login.backendModeHint") }}</p>
             <BackendBadge variant="plain" />
           </div>
         </div>
